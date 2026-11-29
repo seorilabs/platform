@@ -263,6 +263,8 @@ type Source struct {
 	// source와 함께 소유권 이전되므로 재설치·계정 이전으로 사용량이 되살아나지 않는다.
 	// 확률 상자는 연 상자 수, 기간 이용권(ADR 0036)은 받은 날 수를 같은 필드에 센다.
 	ContentUnitsConsumed int `firestore:"contentUnitsConsumed,omitempty"`
+	// 베타에서 이미 쓴 유료 진주는 구매 source와 함께 이전한다. 보급서의 수령 일수와 별도다.
+	BettaPearlsSpent int `firestore:"bettaPearlsSpent,omitempty"`
 
 	// ActivatedAt은 서버가 이 source를 처음 활성으로 확정한 시각이다. 기간 이용권의
 	// 하루 경계 기준이다(ADR 0036). 마켓 구매 시각이 아니라 서버 시각이라 보류 결제나

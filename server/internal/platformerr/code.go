@@ -76,6 +76,12 @@ const (
 	CodeContentReplayMismatch  Code = "content_replay_mismatch"
 )
 
+const (
+	CodeBettaPearlsInsufficient Code = "betta_pearls_insufficient"
+	CodeBettaPearlSpendMismatch Code = "betta_pearl_spend_mismatch"
+	CodeBettaStarterReserved    Code = "betta_starter_reserved"
+)
+
 // 확률 상자 경제. ADR 0029
 const (
 	// CodeBoxEmpty는 열 수 있는 상자가 없다는 뜻이다. 상점으로 안내한다.
@@ -272,6 +278,10 @@ var statusByCode = map[Code]int{
 	CodeContentClaimInvalid:    http.StatusForbidden,
 	CodeContentTicketEmpty:     http.StatusForbidden,
 	CodeContentReplayMismatch:  http.StatusConflict,
+
+	CodeBettaPearlsInsufficient: http.StatusConflict,
+	CodeBettaPearlSpendMismatch: http.StatusConflict,
+	CodeBettaStarterReserved:    http.StatusConflict,
 
 	// 상자
 	CodeBoxEmpty:          http.StatusConflict,
