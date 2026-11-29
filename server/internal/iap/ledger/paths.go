@@ -105,6 +105,10 @@ func (b pathBuilder) passClaim(requestDigest string) (fspath.Path, error) {
 	return b.parse(passClaims + "/" + requestDigest)
 }
 
+func (b pathBuilder) bettaPearlSpend(requestDigest string) (fspath.Path, error) {
+	return b.parse("betta_pearl_spends/" + requestDigest)
+}
+
 // order는 주문 원장 경로다. 불변식 5에 따라 절대 삭제하지 않는다.
 func (b pathBuilder) order(orderKey string) (fspath.Path, error) {
 	return b.parse(processedOrders + "/" + orderKey)

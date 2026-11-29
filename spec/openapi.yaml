@@ -1511,6 +1511,99 @@ paths:
         '422': { $ref: '#/components/responses/Unprocessable' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /iap/betta/pearls:
+    get:
+      tags: [iap]
+      summary: 베타 계정의 유료 진주 잔액 조회
+      operationId: getBettaPearls
+      security: [{ PlatformToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/SeoriApp'
+        - $ref: '#/components/parameters/RequiredIapEnvironment'
+      responses:
+        '200':
+          description: 결제 환경과 계정에 해당하는 유료 잔액
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/EnvelopeOk'
+                  - type: object
+                    properties:
+                      result: { $ref: '#/components/schemas/BettaPearls' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /iap/betta/pearl-spends:
+    post:
+      tags: [iap]
+      summary: 베타의 소환 또는 초월에 유료 진주 사용
+      operationId: spendBettaPearls
+      description: |
+        고정된 유료분을 출처별로 차감하고, 동일한 요청 ID와 저장 상태의 재시도에는
+        처음 영수증을 돌려준다. 무료 진주와 물고기 저장은 앱이 관리한다.
+      security: [{ PlatformToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/SeoriApp'
+        - $ref: '#/components/parameters/RequiredIapEnvironment'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BettaPearlSpend' }
+      responses:
+        '200':
+          description: 사용자 게임 저장에 한 번 반영할 차감 영수증
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/EnvelopeOk'
+                  - type: object
+                    properties:
+                      result: { $ref: '#/components/schemas/BettaPearlSpendReceipt' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: 차감 잔액 부족 또는 기존 요청과 입력 불일치 }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /iap/betta/starter-reservations:
+    post:
+      tags: [iap]
+      summary: 베타 스타터팩 결제창 예약 및 취소
+      operationId: updateBettaStarterReservation
+      description: 계정의 한 요청만 StoreKit 결제창을 열 수 있다. StoreKit이 취소를 확인했을 때 같은 요청 ID를 취소한다.
+      security: [{ PlatformToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/SeoriApp'
+        - $ref: '#/components/parameters/RequiredIapEnvironment'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [requestId, action]
+              properties:
+                requestId: { type: string, pattern: '^[A-Za-z0-9_-]{16,64}$' }
+                action: { type: string, enum: [reserve, cancel] }
+      responses:
+        '200':
+          description: 예약 또는 취소가 처리됨
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnvelopeOk' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: 스타터팩을 구매했거나 다른 예약이 진행 중 }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /iap/economy:
     get:
       tags: [iap]
@@ -3108,6 +3201,12 @@ components:
         Admin IAP의 앱 범위 원장 선택. 사용자와 본문 appId가 선택한 앱과 다르면 거부한다.
         생략하면 기존 공용 원장을 유지한다.
       schema: { type: string, pattern: '^[a-z0-9][a-z0-9-]{0,63}$' }
+    RequiredIapEnvironment:
+      name: X-Seori-IAP-Environment
+      in: header
+      required: true
+      description: 앱 레지스트리와 검증된 거래 환경에 맞춘 원장 구분이다. 지급 증거가 아니다.
+      schema: { $ref: '#/components/schemas/LedgerEnvironment' }
     IapEnvironment:
       name: X-Seori-IAP-Environment
       in: header
@@ -3362,6 +3461,32 @@ components:
         claimId: { type: string, minLength: 1, maxLength: 128 }
         deadline: { type: integer, minimum: 1, description: 'spend_expedition/spend_build에서 필요한 타이머 완료 시각(Unix 초)' }
         timerKind: { type: string, enum: [expedition, build], description: 'ad_timer의 고정 대상 종류. 확정된 timer_half SSV claim과 함께 보낸다.' }
+    BettaPearls:
+      type: object
+      additionalProperties: false
+      required: [paidPearls, starterPurchased, starterReserved]
+      properties:
+        paidPearls: { type: integer, minimum: 0 }
+        starterPurchased: { type: boolean }
+        starterReserved: { type: boolean }
+    BettaPearlSpend:
+      type: object
+      additionalProperties: false
+      required: [requestId, action, paidPearls, saveFingerprint]
+      properties:
+        requestId: { type: string, pattern: '^[A-Za-z0-9_-]{16,64}$' }
+        action: { type: string, enum: [summon_single, summon_ten, transcend] }
+        paidPearls: { type: integer, minimum: 1, maximum: 900 }
+        saveFingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+    BettaPearlSpendReceipt:
+      type: object
+      additionalProperties: false
+      required: [requestId, spent, applied, wallet]
+      properties:
+        requestId: { type: string }
+        spent: { type: integer, minimum: 1 }
+        applied: { type: boolean }
+        wallet: { $ref: '#/components/schemas/BettaPearls' }
     SaltCompassSnapshot:
       type: object
       additionalProperties: false

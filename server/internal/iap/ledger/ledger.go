@@ -468,6 +468,11 @@ func (l *Ledger) grant(
 			return nil
 		}
 
+		if l.appID == BettaAppID && in.EntitlementID == bettaStarterPack &&
+			in.Purchase.State == domain.StateActive && bettaStarterPurchased(ent.Sources, orderKey) {
+			return platformerr.New(platformerr.CodeProductNotAllowed, "스타터팩은 계정당 한 번만 받을 수 있어요")
+		}
+
 		// 여기서부터 쓰기다. 이전 소유자 회수를 먼저 반영한다.
 		if prevOwnerPUID != "" {
 			if err := l.writeEntitlement(tx, prevOwnerPUID, prevOwnerEnt, now); err != nil {
@@ -557,6 +562,7 @@ func (l *Ledger) grant(
 			ObservedAt:           storedObservedAt,
 			UpdatedAt:            now,
 			ContentUnitsConsumed: contentUnitsConsumed,
+			BettaPearlsSpent:     max(prevSource.BettaPearlsSpent, transferredSource.BettaPearlsSpent),
 			ActivatedAt:          activatedAt,
 			LastClaimedAt:        lastClaimedAt,
 		}
