@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const candidatePath = new URL('../registry/iap-catalog/lizard-tycoon.json', import.meta.url);
-const speciesIds = new Set(['sp_bearded_dragon', 'sp_blue_tongue_skink', 'sp_veiled_chameleon']);
+const speciesIds = new Set(['sp_panther_chameleon', 'sp_ackie_monitor', 'sp_african_fat_tailed_gecko']);
 
 function assertCatalogShape(value, label) {
   assert.equal(value?.version, 2, `${label}: expected app-scoped catalog version 2`);
@@ -21,7 +21,7 @@ export function mergeLizardIapCatalog(current, candidate) {
   const before = current.apps['lizard-tycoon']?.entitlements;
   const after = candidate.apps['lizard-tycoon']?.entitlements;
   assert.ok(before && after, 'lizard-tycoon entitlement map missing');
-  assert.equal(Object.keys(after).length, 18, 'candidate must have 18 products');
+  assert.equal(Object.keys(after).length, 21, 'candidate must have 21 products');
   assert.equal([...speciesIds].filter(id => id in after).length, 3, 'candidate species products missing');
   for (const [id, entry] of Object.entries(before)) {
     assert.ok(id in after, `existing lizard product disappeared: ${id}`);
@@ -29,7 +29,7 @@ export function mergeLizardIapCatalog(current, candidate) {
   }
   const existingSpecies = Object.keys(before).filter(id => speciesIds.has(id)).length;
   assert.ok(existingSpecies === 0 || existingSpecies === 3, 'partially installed species catalog requires investigation');
-  assert.equal(Object.keys(before).length, 15 + existingSpecies, 'unexpected existing lizard products');
+  assert.equal(Object.keys(before).length, 18 + existingSpecies, 'unexpected existing lizard products');
   const merged = structuredClone(current);
   merged.apps['lizard-tycoon'] = structuredClone(candidate.apps['lizard-tycoon']);
   for (const [appId, value] of Object.entries(current.apps)) {
@@ -49,7 +49,7 @@ function main() {
   const merged = mergeLizardIapCatalog(current, candidate);
   writeFileSync(outputPath, `${JSON.stringify(merged, null, 2)}\n`, {flag: 'wx', mode: 0o600});
   assert.deepEqual(JSON.parse(readFileSync(outputPath, 'utf8')), merged, 'merged file readback differs');
-  console.log(`IAP_CATALOG_MERGE_OK apps=${Object.keys(merged.apps).length} lizard_products=18`);
+  console.log(`IAP_CATALOG_MERGE_OK apps=${Object.keys(merged.apps).length} lizard_products=21`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

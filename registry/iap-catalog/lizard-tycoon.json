@@ -89,6 +89,18 @@
         "sp_veiled_chameleon": {
           "google_play": "sp_veiled_chameleon",
           "app_store": "com.seorilabs.lizardtycoon.premium.veiled_chameleon"
+        },
+        "sp_panther_chameleon": {
+          "google_play": "sp_panther_chameleon",
+          "app_store": "com.seorilabs.lizardtycoon.premium.panther_chameleon"
+        },
+        "sp_ackie_monitor": {
+          "google_play": "sp_ackie_monitor",
+          "app_store": "com.seorilabs.lizardtycoon.premium.ackie_monitor"
+        },
+        "sp_african_fat_tailed_gecko": {
+          "google_play": "sp_african_fat_tailed_gecko",
+          "app_store": "com.seorilabs.lizardtycoon.premium.african_fat_tailed_gecko"
         }
       }
     }
