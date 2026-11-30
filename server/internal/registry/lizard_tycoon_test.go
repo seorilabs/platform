@@ -35,6 +35,7 @@ func TestLizardTycoonRegistryEventContract(t *testing.T) {
 		"crystal_300", "crystal_1000", "crystal_3200",
 		"crystal_5500", "crystal_starter",
 		"sp_bearded_dragon", "sp_blue_tongue_skink", "sp_veiled_chameleon",
+		"sp_panther_chameleon", "sp_ackie_monitor", "sp_african_fat_tailed_gecko",
 	}
 	if !reflect.DeepEqual(lizardTycoon.IAP.EntitlementIDs, wantEntitlements) {
 		t.Fatalf("도마뱀 IAP 허용 목록 불일치: %v", lizardTycoon.IAP.EntitlementIDs)
