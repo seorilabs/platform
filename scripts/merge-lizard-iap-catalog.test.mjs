@@ -44,6 +44,10 @@ test('AC-3: supports an earlier complete catalog and rejects partial or out-of-o
   assert.equal(Object.keys(entries).length, 15);
   assert.deepEqual(mergeLizardIapCatalog(earlier, candidate), mergeLizardIapCatalog(current, candidate));
 
+  const invalidCandidate = structuredClone(candidate);
+  delete invalidCandidate.apps['lizard-tycoon'].entitlements[previousSpecies[0]].app_store;
+  assert.throws(() => mergeLizardIapCatalog(earlier, invalidCandidate), /candidate Apple SKU missing or invalid/);
+
   const approved = candidate.apps['lizard-tycoon'].entitlements;
   for (const id of species) entries[id] = approved[id];
   assert.throws(() => mergeLizardIapCatalog(earlier, candidate), /out of order/);

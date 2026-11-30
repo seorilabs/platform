@@ -23,7 +23,12 @@ export function mergeLizardIapCatalog(current, candidate) {
   const after = candidate.apps['lizard-tycoon']?.entitlements;
   assert.ok(before && after, 'lizard-tycoon entitlement map missing');
   assert.equal(Object.keys(after).length, 21, 'candidate must have 21 products');
-  assert.ok([...previousSpecies, ...newSpecies].every(id => id in after), 'candidate species products missing');
+  for (const id of [...previousSpecies, ...newSpecies]) {
+    const entry = after[id];
+    assert.equal(entry?.google_play, id, `candidate Play SKU missing or invalid: ${id}`);
+    assert.equal(entry.app_store, `com.seorilabs.lizardtycoon.premium.${id.slice(3)}`, `candidate Apple SKU missing or invalid: ${id}`);
+    assert.ok(!Object.hasOwn(entry, 'apps_in_toss'), `unexpected AppsInToss SKU: ${id}`);
+  }
   for (const [id, entry] of Object.entries(before)) {
     assert.ok(id in after, `existing lizard product disappeared: ${id}`);
     assert.deepEqual(entry, after[id], `existing lizard product changed: ${id}`);
