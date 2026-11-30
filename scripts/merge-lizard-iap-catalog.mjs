@@ -5,7 +5,8 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const candidatePath = new URL('../registry/iap-catalog/lizard-tycoon.json', import.meta.url);
-const speciesIds = new Set(['sp_panther_chameleon', 'sp_ackie_monitor', 'sp_african_fat_tailed_gecko']);
+const previousSpecies = ['sp_bearded_dragon', 'sp_blue_tongue_skink', 'sp_veiled_chameleon'];
+const newSpecies = ['sp_panther_chameleon', 'sp_ackie_monitor', 'sp_african_fat_tailed_gecko'];
 
 function assertCatalogShape(value, label) {
   assert.equal(value?.version, 2, `${label}: expected app-scoped catalog version 2`);
@@ -22,14 +23,17 @@ export function mergeLizardIapCatalog(current, candidate) {
   const after = candidate.apps['lizard-tycoon']?.entitlements;
   assert.ok(before && after, 'lizard-tycoon entitlement map missing');
   assert.equal(Object.keys(after).length, 21, 'candidate must have 21 products');
-  assert.equal([...speciesIds].filter(id => id in after).length, 3, 'candidate species products missing');
+  assert.ok([...previousSpecies, ...newSpecies].every(id => id in after), 'candidate species products missing');
   for (const [id, entry] of Object.entries(before)) {
     assert.ok(id in after, `existing lizard product disappeared: ${id}`);
     assert.deepEqual(entry, after[id], `existing lizard product changed: ${id}`);
   }
-  const existingSpecies = Object.keys(before).filter(id => speciesIds.has(id)).length;
-  assert.ok(existingSpecies === 0 || existingSpecies === 3, 'partially installed species catalog requires investigation');
-  assert.equal(Object.keys(before).length, 18 + existingSpecies, 'unexpected existing lizard products');
+  const previousCount = previousSpecies.filter(id => id in before).length;
+  const newCount = newSpecies.filter(id => id in before).length;
+  assert.ok((previousCount === 0 || previousCount === previousSpecies.length)
+    && (newCount === 0 || newCount === newSpecies.length), 'partially installed species catalog requires investigation');
+  assert.ok(newCount === 0 || previousCount === previousSpecies.length, 'species catalog was installed out of order');
+  assert.equal(Object.keys(before).length, 15 + previousCount + newCount, 'unexpected existing lizard products');
   const merged = structuredClone(current);
   merged.apps['lizard-tycoon'] = structuredClone(candidate.apps['lizard-tycoon']);
   for (const [appId, value] of Object.entries(current.apps)) {

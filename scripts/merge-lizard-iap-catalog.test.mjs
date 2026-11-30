@@ -5,6 +5,7 @@ import {mergeLizardIapCatalog} from './merge-lizard-iap-catalog.mjs';
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const candidate = read('../registry/iap-catalog/lizard-tycoon.json');
 const species = ['sp_panther_chameleon', 'sp_ackie_monitor', 'sp_african_fat_tailed_gecko'];
+const previousSpecies = ['sp_bearded_dragon', 'sp_blue_tongue_skink', 'sp_veiled_chameleon'];
 const old = Object.fromEntries(Object.entries(candidate.apps['lizard-tycoon'].entitlements).filter(([id]) => !species.includes(id)));
 const current = {version: 2, apps: {'other-game': {entitlements: {old_item: {type: 'non_consumable', google_play: 'old_item'}}}, 'lizard-tycoon': {entitlements: old}}};
 
@@ -27,10 +28,26 @@ test('AC-3: rejects product drift, missing base items, partial install and unexp
   for(const mutate of [
     e=>{e.sp_galaxy_gecko.google_play='unexpected';},
     e=>{delete e.crystal_300;},
+    e=>{delete e.sp_bearded_dragon.app_store;},
     e=>{e.sp_ackie_monitor={google_play:'sp_ackie_monitor'};},
     e=>{e.unknown={google_play:'unknown'};}
   ]) {
     const drift=structuredClone(current);mutate(drift.apps['lizard-tycoon'].entitlements);
     assert.throws(()=>mergeLizardIapCatalog(drift,candidate));
   }
+});
+
+test('AC-3: supports an earlier complete catalog and rejects partial or out-of-order batches', () => {
+  const earlier = structuredClone(current);
+  const entries = earlier.apps['lizard-tycoon'].entitlements;
+  for (const id of previousSpecies) delete entries[id];
+  assert.equal(Object.keys(entries).length, 15);
+  assert.deepEqual(mergeLizardIapCatalog(earlier, candidate), mergeLizardIapCatalog(current, candidate));
+
+  const approved = candidate.apps['lizard-tycoon'].entitlements;
+  for (const id of species) entries[id] = approved[id];
+  assert.throws(() => mergeLizardIapCatalog(earlier, candidate), /out of order/);
+  for (const id of species) delete entries[id];
+  entries[previousSpecies[0]] = approved[previousSpecies[0]];
+  assert.throws(() => mergeLizardIapCatalog(earlier, candidate), /partially installed/);
 });
