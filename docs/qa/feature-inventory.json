@@ -82,6 +82,15 @@
       ]
     },
     {
+      "id": "betta-paid-pearls",
+      "core": true,
+      "paths": [
+        "server/internal/iap/betta_pearls.go",
+        "server/internal/iap/ledger/betta*",
+        "server/internal/iap/verify/betta_pearls.go"
+      ]
+    },
+    {
       "id": "iap-passes",
       "core": true,
       "foundation": true,
@@ -442,6 +451,18 @@
     {
       "path": "/iap/wallet",
       "featureId": "purchase-entitlements"
+    },
+    {
+      "path": "/iap/betta/pearls",
+      "featureId": "betta-paid-pearls"
+    },
+    {
+      "path": "/iap/betta/pearl-spends",
+      "featureId": "betta-paid-pearls"
+    },
+    {
+      "path": "/iap/betta/starter-reservations",
+      "featureId": "betta-paid-pearls"
     },
     {
       "path": "/iap/salt-compass",
