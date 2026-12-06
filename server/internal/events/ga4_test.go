@@ -118,3 +118,56 @@ func TestMeasurementProtocolDoesNotExposeSecretInTransportError(t *testing.T) {
 		t.Fatalf("transport 오류에 비밀 query가 노출됐다: %v", err)
 	}
 }
+
+// GA4 웹 스트림은 device가 없으면 모든 요청을 desktop으로 집계한다. 모바일 앱이
+// 보낸 행은 기기 범주와 OS를 채우고, 브라우저·AIT처럼 판단할 수 없는 행은 비운다.
+func TestMeasurementProtocolSendsDeviceOnlyForMobileAppRows(t *testing.T) {
+	cases := []struct {
+		platform string
+		locale   string
+		want     map[string]any
+	}{
+		{platform: "android", locale: "ja", want: map[string]any{"category": "mobile", "operating_system": "Android", "language": "ja"}},
+		{platform: "ios", locale: "ko", want: map[string]any{"category": "mobile", "operating_system": "iOS", "language": "ko"}},
+		{platform: "ios", locale: "", want: map[string]any{"category": "mobile", "operating_system": "iOS"}},
+		{platform: "ait", locale: "ko", want: nil},
+		{platform: "web", locale: "en", want: nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.platform+"-"+tc.locale, func(t *testing.T) {
+			var received map[string]any
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewDecoder(r.Body).Decode(&received); err != nil {
+					t.Errorf("GA4 payload 해석 실패: %v", err)
+				}
+				w.WriteHeader(http.StatusNoContent)
+			}))
+			defer server.Close()
+
+			sender := NewMeasurementProtocol(map[string]string{"malang": "test-secret"}, server.Client())
+			sender.endpoint = server.URL
+			app := registry.App{AppID: "malang", GA4: registry.GA4Config{EventPrefix: "malang_", MeasurementID: "G-TEST1234"}}
+			row := &Row{EventID: "event-1", EventTS: time.Now(), EventName: "play_session", GA4ClientID: "client-1",
+				Platform: tc.platform, Locale: tc.locale}
+			if err := sender.Send(t.Context(), app, []*Row{row}, ga4RelayContext{}); err != nil {
+				t.Fatalf("GA4 전송 실패: %v", err)
+			}
+			device, has := received["device"]
+			if tc.want == nil {
+				if has {
+					t.Fatalf("판단할 수 없는 플랫폼에 device가 들어갔다: %#v", device)
+				}
+				return
+			}
+			got, ok := device.(map[string]any)
+			if !ok || len(got) != len(tc.want) {
+				t.Fatalf("device = %#v, want %#v", device, tc.want)
+			}
+			for key, value := range tc.want {
+				if got[key] != value {
+					t.Fatalf("device = %#v, want %#v", got, tc.want)
+				}
+			}
+		})
+	}
+}

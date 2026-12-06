@@ -41,6 +41,7 @@ type ga4Request struct {
 	ClientID        string     `json:"client_id"`
 	TimestampMicros int64      `json:"timestamp_micros,omitempty"`
 	IPOverride      string     `json:"ip_override,omitempty"`
+	Device          *ga4Device `json:"device,omitempty"`
 	Consent         ga4Consent `json:"consent"`
 	Events          []ga4Event `json:"events"`
 }
@@ -48,6 +49,29 @@ type ga4Request struct {
 type ga4Consent struct {
 	AdUserData        string `json:"ad_user_data"`
 	AdPersonalization string `json:"ad_personalization"`
+}
+
+// ga4Device는 GA4 웹 스트림이 device 없는 요청을 desktop으로 집계하는 문제를 막는다.
+// 앱이 이미 보내는 platform 값에서만 만들며 새 식별자를 더하지 않는다.
+type ga4Device struct {
+	Category        string `json:"category"`
+	OperatingSystem string `json:"operating_system"`
+	Language        string `json:"language,omitempty"`
+}
+
+// ga4DeviceFor는 OS를 확정할 수 있는 모바일 앱 행에만 device를 만든다.
+// web·ait는 같은 값으로 모바일과 데스크톱 브라우저가 섞여 있어 비워 둔다.
+func ga4DeviceFor(row *Row) *ga4Device {
+	var operatingSystem string
+	switch row.Platform {
+	case "android":
+		operatingSystem = "Android"
+	case "ios":
+		operatingSystem = "iOS"
+	default:
+		return nil
+	}
+	return &ga4Device{Category: "mobile", OperatingSystem: operatingSystem, Language: row.Locale}
 }
 
 type ga4Event struct {
@@ -115,6 +139,7 @@ func (m *MeasurementProtocol) Send(
 		ClientID:        clientID,
 		TimestampMicros: latest.UnixMicro(),
 		IPOverride:      relay.IPOverride,
+		Device:          ga4DeviceFor(rows[0]),
 		Consent: ga4Consent{
 			AdUserData:        "DENIED",
 			AdPersonalization: "DENIED",
