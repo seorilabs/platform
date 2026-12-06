@@ -24,7 +24,13 @@
     "inbox_claim",
     "toy_unlock",
     "sparkle_purchase",
-    "maker_save"
+    "maker_save",
+    "play_session",
+    "prologue_done",
+    "prologue_skip",
+    "ending_done",
+    "ending_skip",
+    "codex_open"
   ],
   "cors_origins": []
 }
