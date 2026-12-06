@@ -117,7 +117,8 @@ AppsInToss ad group, reward 범위, 일일 한도, cooldown은 이 파일만 원
 드러나지 않고 보상만 사라진다.
 
 전환 기간에는 `retired_android_ad_unit_ids`와 `retired_ios_ad_unit_ids`에 옛 unit을
-남긴다. `ConfirmAdMob`은 현재 unit과 이 목록을 함께 수용한다.
+남긴다. `ConfirmAdMob`은 현재 unit과 이 목록을 함께 수용한다. 아래 예시는 조물조물의
+2026-09-18~12-06 전환 기간 값이며, 2026-12-06 4단계로 정리해 지금 `jomul.json`에는 없다.
 
 ```jsonc
 "admob": {
