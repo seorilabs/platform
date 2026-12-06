@@ -60,7 +60,8 @@ type ga4Device struct {
 }
 
 // ga4DeviceFor는 OS를 확정할 수 있는 모바일 앱 행에만 device를 만든다.
-// web·ait는 같은 값으로 모바일과 데스크톱 브라우저가 섞여 있어 비워 둔다.
+// web은 같은 값에 모바일과 데스크톱 브라우저가 섞여 있다. ait는 행에서 OS를 알 수 없고,
+// 지금 GA4 중계를 쓰는 앱(malang, starter-game)에 ait 행이 없어 실제 값을 보고 정한다.
 func ga4DeviceFor(row *Row) *ga4Device {
 	var operatingSystem string
 	switch row.Platform {
