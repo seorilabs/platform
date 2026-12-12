@@ -73,9 +73,13 @@ func (r BettaPearlSpend) valid() bool {
 		bettaSpendID.MatchString(r.RequestID) && bettaSaveFingerprint.MatchString(r.SaveFingerprint)
 }
 
+func isBettaPurchasePlatform(platform domain.Platform) bool {
+	return platform == domain.PlatformAppStore || platform == domain.PlatformGooglePlay
+}
+
 func bettaStarterPurchased(sources map[string]domain.Source, except string) bool {
 	for key, source := range sources {
-		if key != except && source.Platform == domain.PlatformAppStore && source.ProductID == bettaStarterPack &&
+		if key != except && isBettaPurchasePlatform(source.Platform) && source.ProductID == bettaStarterPack &&
 			(source.State == domain.StateActive || !source.ActivatedAt.IsZero()) {
 			return true
 		}
@@ -84,7 +88,7 @@ func bettaStarterPurchased(sources map[string]domain.Source, except string) bool
 }
 
 func bettaPearlCapacity(product bettaPearlProduct, source domain.Source) int {
-	if source.Platform != domain.PlatformAppStore || source.ProductID != product.sku || source.State != domain.StateActive {
+	if !isBettaPurchasePlatform(source.Platform) || source.ProductID != product.sku || source.State != domain.StateActive {
 		return 0
 	}
 	// 이용권 기간이 끝나도 구매 source가 활성인 동안 이미 받은 진주는 남는다.
