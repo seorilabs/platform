@@ -5,27 +5,33 @@
       "entitlements": {
         "betta_raising_pearl_1": {
           "type": "consumable",
-          "app_store": "betta_raising_pearl_1"
+          "app_store": "betta_raising_pearl_1",
+          "google_play": "betta_raising_pearl_1"
         },
         "betta_raising_pearl_2": {
           "type": "consumable",
-          "app_store": "betta_raising_pearl_2"
+          "app_store": "betta_raising_pearl_2",
+          "google_play": "betta_raising_pearl_2"
         },
         "betta_raising_pearl_3": {
           "type": "consumable",
-          "app_store": "betta_raising_pearl_3"
+          "app_store": "betta_raising_pearl_3",
+          "google_play": "betta_raising_pearl_3"
         },
         "betta_raising_pearl_4": {
           "type": "consumable",
-          "app_store": "betta_raising_pearl_4"
+          "app_store": "betta_raising_pearl_4",
+          "google_play": "betta_raising_pearl_4"
         },
         "betta_raising_starter_pack": {
           "type": "consumable",
-          "app_store": "betta_raising_starter_pack"
+          "app_store": "betta_raising_starter_pack",
+          "google_play": "betta_raising_starter_pack"
         },
         "pearl_monthly_pass": {
           "type": "consumable",
           "app_store": "betta_raising_monthly_pass",
+          "google_play": "betta_raising_monthly_pass",
           "pass": {
             "immediate_amount": 300,
             "daily_amount": 70,
@@ -35,11 +41,13 @@
         },
         "royal_breeder_boost": {
           "type": "non_consumable",
-          "app_store": "betta_raising_growth_boost"
+          "app_store": "betta_raising_growth_boost",
+          "google_play": "betta_raising_growth_boost"
         },
         "tank_slot_expansion_1": {
           "type": "non_consumable",
-          "app_store": "betta_raising_tank_slot_1"
+          "app_store": "betta_raising_tank_slot_1",
+          "google_play": "betta_raising_tank_slot_1"
         }
       }
     }

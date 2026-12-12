@@ -23,7 +23,7 @@ test('adds merge-lizard products without touching other apps', () => {
   assert.deepEqual(mergeNewAppIapCatalog(result, mergeLizard, 'merge-lizard'), result);
 });
 
-test('adds the eight App Store Betta products with their existing ownership keys', () => {
+test('adds the eight Betta products in both stores with their existing ownership keys', () => {
   const betta = JSON.parse(readFileSync(new URL('../registry/iap-catalog/betta-raising.json', import.meta.url), 'utf8'));
   const result = mergeNewAppIapCatalog(current, betta, 'betta-raising');
   const entries = result.apps['betta-raising'].entitlements;
@@ -31,17 +31,18 @@ test('adds the eight App Store Betta products with their existing ownership keys
   assert.equal(Object.keys(entries).length, 8);
   for (const n of [1, 2, 3, 4]) {
     const id = `betta_raising_pearl_${n}`;
-    assert.deepEqual(entries[id], {type: 'consumable', app_store: id});
+    assert.deepEqual(entries[id], {type: 'consumable', app_store: id, google_play: id});
   }
   assert.deepEqual(entries.betta_raising_starter_pack,
-    {type: 'consumable', app_store: 'betta_raising_starter_pack'});
+    {type: 'consumable', app_store: 'betta_raising_starter_pack', google_play: 'betta_raising_starter_pack'});
   assert.deepEqual(entries.pearl_monthly_pass, {
     type: 'consumable',
     app_store: 'betta_raising_monthly_pass',
+    google_play: 'betta_raising_monthly_pass',
     pass: {immediate_amount: 300, daily_amount: 70, days: 30, missed_days: 'forfeit'},
   });
-  assert.deepEqual(entries.royal_breeder_boost, {type: 'non_consumable', app_store: 'betta_raising_growth_boost'});
-  assert.deepEqual(entries.tank_slot_expansion_1, {type: 'non_consumable', app_store: 'betta_raising_tank_slot_1'});
+  assert.deepEqual(entries.royal_breeder_boost, {type: 'non_consumable', app_store: 'betta_raising_growth_boost', google_play: 'betta_raising_growth_boost'});
+  assert.deepEqual(entries.tank_slot_expansion_1, {type: 'non_consumable', app_store: 'betta_raising_tank_slot_1', google_play: 'betta_raising_tank_slot_1'});
   assert.deepEqual(mergeNewAppIapCatalog(result, betta, 'betta-raising'), result);
 });
 
