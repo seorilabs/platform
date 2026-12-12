@@ -244,6 +244,12 @@ func (s *Service) VerifyPurchase(
 		return Outcome{}, platformerr.New(platformerr.CodeEnvironmentMismatch, "테스트 결제수단으로 구매해 주세요")
 	}
 
+	if appID == ledger.BettaAppID {
+		if err := checkBettaPlayEnvironment(purchase, app.IAP.LedgerEnvironment); err != nil {
+			return Outcome{}, err
+		}
+	}
+
 	// 소모품 앱은 별도 정책으로 구매자 결합을 강제한다. ADR 0028.
 	// 키가 없으면 검증을 건너뛰지 않고 원장에 도달하기 전에 거부한다.
 	if proof.Platform == domain.PlatformAppStore && app.IAP.AppStoreRequireAccountToken {

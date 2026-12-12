@@ -143,6 +143,16 @@
       ]
     },
     {
+      "id": "betta-paid-pearls",
+      "featureIds": [
+        "betta-paid-pearls"
+      ],
+      "requiredTests": [
+        "TestBettaPearlsAtomicSpendRefundAndPass",
+        "TestBettaStarterOnlyOneCheckoutCanOpen"
+      ]
+    },
+    {
       "id": "iap-passes",
       "featureIds": [
         "iap-passes"
