@@ -3,8 +3,10 @@ package verify
 import (
 	"context"
 
+	"github.com/seorilabs/platform/server/internal/iap/domain"
 	"github.com/seorilabs/platform/server/internal/iap/ledger"
 	"github.com/seorilabs/platform/server/internal/platformerr"
+	"github.com/seorilabs/platform/server/internal/registry"
 )
 
 type bettaPearlLedger interface {
@@ -53,4 +55,16 @@ func (s *Service) SpendBettaPearls(ctx context.Context, appID, puid string, req 
 		return ledger.BettaPearlSpendReceipt{}, err
 	}
 	return l.SpendBettaPearls(ctx, puid, req)
+}
+
+// A Play license-test token may only reach the sandbox Betta ledger.
+func checkBettaPlayEnvironment(purchase domain.VerifiedPurchase, env registry.LedgerEnvironment) error {
+	if purchase.Platform != domain.PlatformGooglePlay {
+		return nil
+	}
+	if purchase.IsTestPurchase == nil || (env != registry.LedgerSandbox && env != registry.LedgerProduction) ||
+		*purchase.IsTestPurchase != (env == registry.LedgerSandbox) {
+		return platformerr.New(platformerr.CodeEnvironmentMismatch, "Google Play 거래와 결제 환경이 달라요")
+	}
+	return nil
 }
