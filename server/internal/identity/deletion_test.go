@@ -204,6 +204,24 @@ func TestDeletionKeepsLinkageUntilDelayedCopyCleanup(t *testing.T) {
 func (m *deletionSteps) DeleteIdentityData(context.Context, string, string, string) error {
 	return m.call("identity")
 }
+func TestDeletionWithoutGA4StillErasesPlatformData(t *testing.T) {
+	app := deletionTestApp()
+	app.GA4 = registry.GA4Config{}
+	app.Features["events"] = false
+	if err := app.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	steps := &deletionSteps{fail: "google"}
+	w := DeletionWorker{Registry: registry.New(fakeSource{apps: []registry.App{app}}), Firebase: steps, Events: steps, Identity: steps}
+	j := DeletionJob{AppID: app.AppID, UID: "uid", PlatformUserID: "pu_test", FirebaseProjectID: app.FirebaseProjectID, Step: 3}
+	if err := w.step(t.Context(), &j); err != nil {
+		t.Fatal(err)
+	}
+	if j.GoogleAnalyticsDeletion != "not_collected" || strings.Join(steps.calls, ",") != "firebase,analytics,identity" {
+		t.Fatalf("unexpected deletion status or steps: %q %v", j.GoogleAnalyticsDeletion, steps.calls)
+	}
+}
+
 func TestDeletionFinalStepRequiresAnalyticsCleanup(t *testing.T) {
 	app := deletionTestApp()
 	steps := &deletionSteps{fail: "analytics"}

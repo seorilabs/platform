@@ -105,7 +105,7 @@ func (w *DeletionWorker) step(ctx context.Context, j *DeletionJob) error {
 // Google 접수 시각을 단계별로 저장한다. BQ 준비가 실패해 job ID조차
 // 없더라도 다음 실행이 같은 단계의 Google 요청을 반복하지 않는다.
 func (w *DeletionWorker) submitAnalytics(ctx context.Context, app registry.App, j *DeletionJob) error {
-	if j.PlatformUserID == "" {
+	if j.PlatformUserID == "" || app.GA4.PropertyID == "" {
 		j.GoogleAnalyticsDeletion = "not_collected"
 		return nil
 	}

@@ -742,9 +742,19 @@ func TestAccountDeletionFeatureValidation(t *testing.T) {
 			wantErr: "cannot delete AppsInToss login identities",
 		},
 		{
-			name:    "GA4 속성 없으면 거부",
-			mutate:  func(app *App) { app.GA4.PropertyID = "" },
-			wantErr: "needs a GA4 property",
+			name: "이벤트 수집 앱에 GA4 속성 없으면 거부",
+			mutate: func(app *App) {
+				app.GA4.PropertyID = ""
+				app.Features["events"] = true
+			},
+			wantErr: "needs a valid GA4 property",
+		},
+		{
+			name: "이벤트 수집을 끈 앱은 GA4 속성 없이 삭제 허용",
+			mutate: func(app *App) {
+				app.GA4.PropertyID = ""
+				app.Features["events"] = false
+			},
 		},
 	}
 	for _, tt := range tests {

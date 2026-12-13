@@ -1,12 +1,38 @@
 package verify
 
 import (
+	"context"
 	"testing"
 
 	"github.com/seorilabs/platform/server/internal/iap/domain"
+	"github.com/seorilabs/platform/server/internal/iap/ledger"
 	"github.com/seorilabs/platform/server/internal/platformerr"
 	"github.com/seorilabs/platform/server/internal/registry"
 )
+
+func TestBettaPlayEnvironmentDuringCutover(t *testing.T) {
+	app := registry.App{
+		AppID:    ledger.BettaAppID,
+		Features: map[string]bool{"iap": true},
+		IAP: registry.IAPConfig{
+			Markets:           []string{string(domain.PlatformGooglePlay)},
+			LedgerEnvironment: registry.LedgerProduction,
+		},
+	}
+	s := &Service{
+		apps:         boxApps{app: app},
+		appLedgers:   map[string]Ledger{app.AppID: ledger.NewForApp(nil, domain.EnvSandbox, app.AppID)},
+		appVerifiers: map[string]map[domain.Platform]Verifier{app.AppID: {domain.PlatformGooglePlay: &fakeVerifier{}}},
+	}
+	if env, err := s.BettaPlayEnvironment(context.Background(), app.AppID); env != "" ||
+		platformerr.CodeOf(err) != platformerr.CodeRuntimeConfigInvalid {
+		t.Fatalf("old sandbox revision advertised %q with %v after the production registry switch", env, err)
+	}
+	s.appLedgers[app.AppID] = ledger.NewForApp(nil, domain.EnvProduction, app.AppID)
+	if env, err := s.BettaPlayEnvironment(context.Background(), app.AppID); env != registry.LedgerProduction || err != nil {
+		t.Fatalf("production revision advertised %q with %v", env, err)
+	}
+}
 
 func TestBettaPlayEnvironment(t *testing.T) {
 	testPurchase, realPurchase := true, false

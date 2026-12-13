@@ -244,8 +244,12 @@ func (s *Service) VerifyPurchase(
 		return Outcome{}, platformerr.New(platformerr.CodeEnvironmentMismatch, "테스트 결제수단으로 구매해 주세요")
 	}
 
-	if appID == ledger.BettaAppID {
-		if err := checkBettaPlayEnvironment(purchase, app.IAP.LedgerEnvironment); err != nil {
+	if appID == ledger.BettaAppID && proof.Platform == domain.PlatformGooglePlay {
+		environment, err := s.bettaPlayEnvironment(app)
+		if err != nil {
+			return Outcome{}, err
+		}
+		if err := checkBettaPlayEnvironment(purchase, environment); err != nil {
 			return Outcome{}, err
 		}
 	}
