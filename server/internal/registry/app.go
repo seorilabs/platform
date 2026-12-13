@@ -311,8 +311,10 @@ func (a App) Validate() error {
 		if !a.FeatureEnabled("ait_firebase_identity") && ((a.FeatureEnabled("ads") && slices.Contains(a.Ads.Providers, "apps_in_toss")) || (a.FeatureEnabled("iap") && a.MarketEnabled("apps_in_toss"))) {
 			return fmt.Errorf("%s: account deletion cannot delete AppsInToss login identities", a.AppID)
 		}
-		if _, err := strconv.ParseUint(a.GA4.PropertyID, 10, 64); err != nil || a.GA4.PropertyID == "0" {
-			return fmt.Errorf("%s: account deletion needs a GA4 property", a.AppID)
+		if a.GA4.PropertyID != "" || a.FeatureEnabled("events") {
+			if _, err := strconv.ParseUint(a.GA4.PropertyID, 10, 64); err != nil || a.GA4.PropertyID == "0" {
+				return fmt.Errorf("%s: account deletion needs a valid GA4 property for analytics", a.AppID)
+			}
 		}
 	}
 	if a.GA4.MeasurementID != "" {
