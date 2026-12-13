@@ -25,7 +25,7 @@
     }
   },
   "iap": {
-    "ledger_environment": "sandbox",
+    "ledger_environment": "production",
     "markets": [
       "google_play"
     ],
