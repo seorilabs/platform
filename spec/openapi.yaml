@@ -1511,6 +1511,34 @@ paths:
         '422': { $ref: '#/components/responses/Unprocessable' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /iap/betta/play-environment:
+    get:
+      tags: [iap]
+      summary: 베타 Google Play의 현재 결제 원장 환경 조회
+      operationId: getBettaPlayEnvironment
+      description: 연결한 플레이어 계정의 Android 앱이 구매 요청에 사용할 환경을 확인한다. 등록된 환경과 실행 중인 원장이 일치할 때만 반환한다.
+      security: [{ PlatformToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/SeoriApp'
+      responses:
+        '200':
+          description: 이 앱의 검증된 결제 원장 환경
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/EnvelopeOk'
+                  - type: object
+                    properties:
+                      result:
+                        type: object
+                        required: [environment]
+                        properties:
+                          environment: { type: string, enum: [sandbox, production] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /iap/betta/pearls:
     get:
       tags: [iap]
