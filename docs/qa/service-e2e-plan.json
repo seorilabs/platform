@@ -49,6 +49,7 @@
         "TestServiceRuntimeDeletionRequestWorkerRetryAndReceipt",
         "TestServiceRuntimeStorageFailureStaysInternal",
         "TestDeletionTransactionRecoveryAndCleanup",
+        "TestDeletionWithoutGA4StillErasesPlatformData",
         "TestStarterDeletionBlocksOldTokensBeforeRemovingProgressAndAuth",
         "TestAITFirebaseDeletionUsesOnlyVerifiedCanonicalOwner"
       ]
@@ -149,7 +150,8 @@
       ],
       "requiredTests": [
         "TestBettaPearlsAtomicSpendRefundAndPass",
-        "TestBettaStarterOnlyOneCheckoutCanOpen"
+        "TestBettaStarterOnlyOneCheckoutCanOpen",
+        "TestBettaPlayEnvironmentDuringCutover"
       ]
     },
     {

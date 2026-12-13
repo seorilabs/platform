@@ -26,7 +26,7 @@ var exportTableName = regexp.MustCompile(`^events_(intraday_)?[0-9]{8}$`)
 // 검증된 PUID와 GA4 내보내기의 실제 연결만 삭제 근거로 사용한다.
 // HTTP context.ga4ClientId는 클라이언트 입력이므로 삭제 권한을 부여하지 않는다.
 func (c *Collector) DeleteAnalyticsCopies(ctx context.Context, app registry.App, puid, jobRef string) (string, error) {
-	if puid == "" || app.FirebaseProjectID == "" || app.GA4.PropertyID == "" {
+	if puid == "" || app.FirebaseProjectID == "" {
 		return jobRef, errors.New("events: deletion target required")
 	}
 	if jobRef != "" {
@@ -47,21 +47,23 @@ func (c *Collector) DeleteAnalyticsCopies(ctx context.Context, app registry.App,
 	// 지나도 job reference를 원장에 보존해 다음 실행이 같은 작업을 조회한다.
 	// 고정 1 GiB 상한으로 정상적인 개인정보 삭제가 영구 정지하지 않게 한다.
 	var tables []string
-	dataset := c.client.DatasetInProject(app.FirebaseProjectID, "analytics_"+app.GA4.PropertyID)
-	if _, err := dataset.Metadata(ctx); err != nil && !isGoogleNotFound(err) {
-		return "", err
-	} else if err == nil {
-		iter := dataset.Tables(ctx)
-		for {
-			table, err := iter.Next()
-			if errors.Is(err, iterator.Done) {
-				break
-			}
-			if err != nil {
-				return "", err
-			}
-			if exportTableName.MatchString(table.TableID) {
-				tables = append(tables, fmt.Sprintf("%s.%s.%s", table.ProjectID, table.DatasetID, table.TableID))
+	if app.GA4.PropertyID != "" {
+		dataset := c.client.DatasetInProject(app.FirebaseProjectID, "analytics_"+app.GA4.PropertyID)
+		if _, err := dataset.Metadata(ctx); err != nil && !isGoogleNotFound(err) {
+			return "", err
+		} else if err == nil {
+			iter := dataset.Tables(ctx)
+			for {
+				table, err := iter.Next()
+				if errors.Is(err, iterator.Done) {
+					break
+				}
+				if err != nil {
+					return "", err
+				}
+				if exportTableName.MatchString(table.TableID) {
+					tables = append(tables, fmt.Sprintf("%s.%s.%s", table.ProjectID, table.DatasetID, table.TableID))
+				}
 			}
 		}
 	}

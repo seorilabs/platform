@@ -1,0 +1,45 @@
+{
+  "app_id": "betta-raising",
+  "display_name": "Betta Atelier",
+  "firebase_project_id": "betta-raising",
+  "firebase_custom_token_service_account": "platform-auth@betta-raising.iam.gserviceaccount.com",
+  "status": "active",
+  "features": {
+    "config": true,
+    "events": false,
+    "iap": true,
+    "ads": false,
+    "firebase_custom_token_bridge": true,
+    "account_deletion": true
+  },
+  "store": {
+    "google_play_url": "https://play.google.com/store/apps/details?id=com.seroilabs.betta"
+  },
+  "require_app_check": false,
+  "auth": {
+    "require_account_link_app_check": true,
+    "account_providers": {
+      "google": {
+        "audience": "274611842626-2j57b697uuqrm55itisnk3t3dp3kdlt4.apps.googleusercontent.com"
+      }
+    }
+  },
+  "iap": {
+    "ledger_environment": "sandbox",
+    "markets": [
+      "google_play"
+    ],
+    "google_play_package_name": "com.seroilabs.betta",
+    "entitlement_ids": [
+      "betta_raising_pearl_1",
+      "betta_raising_pearl_2",
+      "betta_raising_pearl_3",
+      "betta_raising_pearl_4",
+      "betta_raising_starter_pack",
+      "pearl_monthly_pass",
+      "royal_breeder_boost",
+      "tank_slot_expansion_1"
+    ],
+    "require_linked_account": true
+  }
+}

@@ -453,6 +453,10 @@
       "featureId": "purchase-entitlements"
     },
     {
+      "path": "/iap/betta/play-environment",
+      "featureId": "betta-paid-pearls"
+    },
+    {
       "path": "/iap/betta/pearls",
       "featureId": "betta-paid-pearls"
     },

@@ -99,6 +99,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/iap/salt-compass", httpx.Wrap(h.saltSnapshot))
 	mux.HandleFunc("POST /v1/iap/salt-compass/transactions", httpx.Wrap(h.saltTransaction))
 	mux.HandleFunc("GET /v1/iap/wallet", httpx.Wrap(h.walletSnapshot))
+	mux.HandleFunc("GET /v1/iap/betta/play-environment", httpx.Wrap(h.bettaPlayEnvironment))
 	mux.HandleFunc("GET /v1/iap/betta/pearls", httpx.Wrap(h.bettaPearls))
 	mux.HandleFunc("POST /v1/iap/betta/starter-reservations", httpx.Wrap(h.updateBettaStarterReservation))
 	mux.HandleFunc("POST /v1/iap/betta/pearl-spends", httpx.Wrap(h.spendBettaPearls))

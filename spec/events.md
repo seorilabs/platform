@@ -94,6 +94,12 @@ Platform의 서버 중계를 쓰는 앱은 허용된 이벤트만 GA4에도 전�
 `platform`, `market`, `app_market`, `app_version` 호환은 GA4 BigQuery 정규화 view에서만
 처리한다.
 
+GA4 웹 스트림은 `device`가 없는 Measurement Protocol 요청을 `desktop`으로 집계한다. 그래서
+`platform`이 `android`·`ios`인 행만 요청 최상위 `device`에 `category: mobile`, OS(`Android`·`iOS`),
+이벤트 `locale`을 넣는다. `web`은 같은 값에 모바일과 데스크톱 브라우저가 섞여 있어 비운다.
+`ait`는 행에서 OS를 알 수 없고 아직 GA4 중계를 쓰는 AIT 앱이 없어, 실제 값을 확인한 뒤 정한다.
+새 식별자는 만들지 않는다.
+
 `context.analyticsConsent=true`인 요청에 한해, 운영에서 exact하게 확인한 ingress hop 뒤의
 원 요청 IP를 GA4 요청 최상위 `ip_override`로 전달할 수 있다. 이 기능은
 `GA4_TRUSTED_INGRESS_PROXY_HOPS`가 없으면 꺼져 있으며 임의 `X-Forwarded-For` 선두 값이나
