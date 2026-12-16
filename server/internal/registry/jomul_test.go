@@ -45,10 +45,8 @@ func TestJomulAnalyticsRegistryContract(t *testing.T) {
 	}
 }
 
-// 조물조물의 클라이언트는 힌트 보상 지면 하나만 요청한다. placement id, 보상 key, 보상량,
-// 하루 한도는 게임 코드의 상수와 짝을 이룬다 — JmGodotAdMobAds 및 JmAitRewardedAds 의
-// PLACEMENT/REWARD_KEY 와 JmHintEconomy.REWARDED_AD_GRANT/REWARDED_AD_DAILY_CAP.
-// 레지스트리만 움직이면 이미 마켓에 나간 빌드에서 claim 이 전부 거부되므로 여기서 짝을 고정한다.
+// 조물조물 네이티브 1.6.1의 힌트 지면, 보상 키, 지급량과 하루 한도를 기대값으로 고정한다.
+// 구버전과 앱인토스는 클라이언트에서 더 낮은 상한을 유지한다.
 func TestJomulAdsRegistryContract(t *testing.T) {
 	source := NewFSSource(os.DirFS("../../../registry"), "apps")
 	apps, err := source.LoadApps(context.Background())
@@ -87,9 +85,9 @@ func TestJomulAdsRegistryContract(t *testing.T) {
 		placement.Reward.MinAmount != 3 || placement.Reward.MaxAmount != 3 {
 		t.Fatalf("보상 계약이 클라이언트와 다르다: %+v", placement.Reward)
 	}
-	// 아동 대상 제품의 「힌트 0개에서 하루 1회, 1회 1편」이 제품 계약이다.
-	if placement.DailyLimit != 1 {
-		t.Fatalf("daily_limit=%d, want 1", placement.DailyLimit)
+	// 잔량이 0일 때 한 편씩 하루 다섯 번까지 허용한다.
+	if placement.DailyLimit != 5 {
+		t.Fatalf("daily_limit=%d, want 5", placement.DailyLimit)
 	}
 
 	provider, ok := placement.Providers["admob"]

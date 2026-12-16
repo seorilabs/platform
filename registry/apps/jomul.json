@@ -35,7 +35,7 @@
           "min_amount": 3,
           "max_amount": 3
         },
-        "daily_limit": 1,
+        "daily_limit": 5,
         "cooldown_seconds": 30
       }
     ]
