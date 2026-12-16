@@ -45,8 +45,7 @@ func TestJomulAnalyticsRegistryContract(t *testing.T) {
 	}
 }
 
-// 조물조물의 클라이언트는 힌트 보상 지면 하나만 요청한다. placement id, 보상 key, 보상량,
-// 네이티브 1.6.1의 JmHintEconomy와 지면, 보상량, 일일 한도를 함께 검증한다.
+// 조물조물 네이티브 1.6.1의 힌트 지면, 보상 키, 지급량과 하루 한도를 기대값으로 고정한다.
 // 구버전과 앱인토스는 클라이언트에서 더 낮은 상한을 유지한다.
 func TestJomulAdsRegistryContract(t *testing.T) {
 	source := NewFSSource(os.DirFS("../../../registry"), "apps")
