@@ -13,7 +13,8 @@
     "account_deletion": true
   },
   "store": {
-    "google_play_url": "https://play.google.com/store/apps/details?id=com.seroilabs.betta"
+    "google_play_url": "https://play.google.com/store/apps/details?id=com.seroilabs.betta",
+    "app_store_url": "https://apps.apple.com/app/id6834215464"
   },
   "require_app_check": false,
   "auth": {
@@ -21,15 +22,22 @@
     "account_providers": {
       "google": {
         "audience": "274611842626-2j57b697uuqrm55itisnk3t3dp3kdlt4.apps.googleusercontent.com"
+      },
+      "apple": {
+        "audience": "com.seorilabs.bettaraising"
       }
     }
   },
   "iap": {
     "ledger_environment": "production",
+    "apple_sandbox_enabled": true,
     "markets": [
-      "google_play"
+      "google_play",
+      "app_store"
     ],
     "google_play_package_name": "com.seroilabs.betta",
+    "app_store_bundle_id": "com.seorilabs.bettaraising",
+    "app_store_require_account_token": true,
     "entitlement_ids": [
       "betta_raising_pearl_1",
       "betta_raising_pearl_2",
