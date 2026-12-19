@@ -30,7 +30,10 @@
     "prologue_skip",
     "ending_done",
     "ending_skip",
-    "codex_open"
+    "codex_open",
+    "sparkle_open",
+    "sparkle_buy_start",
+    "sparkle_buy_result"
   ],
   "cors_origins": []
 }
