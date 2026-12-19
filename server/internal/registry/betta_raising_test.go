@@ -76,8 +76,8 @@ func TestBettaRaisingRegistryContract(t *testing.T) {
 		t.Fatalf("마켓 식별자가 다르다: %#v", iap)
 	}
 	// 앱은 거래의 appAccountToken에 현재 Platform 계정을 넣는다(TestFlight 설계와 같은 계약).
-	// 결제는 연결 계정에서만 연다.
-	if !iap.AppStoreRequireAccountToken || iap.AppStoreClientCompletion || !iap.RequireLinkedAccount {
+	// 계정 연결은 선택이다. Firebase가 서명한 손님 계정도 결제할 수 있다(App Store 출시 설계 v2 D6).
+	if !iap.AppStoreRequireAccountToken || iap.AppStoreClientCompletion || iap.RequireLinkedAccount {
 		t.Fatalf("App Store 구매자·완료 경계가 다르다: %#v", iap)
 	}
 	wantEntitlements := []string{
