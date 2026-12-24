@@ -25,6 +25,7 @@ import (
 	platformads "github.com/seorilabs/platform/server/internal/ads"
 	"github.com/seorilabs/platform/server/internal/blocklist"
 	"github.com/seorilabs/platform/server/internal/config"
+	platformcontent "github.com/seorilabs/platform/server/internal/content"
 	"github.com/seorilabs/platform/server/internal/events"
 	"github.com/seorilabs/platform/server/internal/httpx"
 	"github.com/seorilabs/platform/server/internal/iap"
@@ -53,13 +54,16 @@ func run() error {
 	// 토큰·영수증·purchaseToken 원문은 절대 로그에 남기지 않는다. AGENTS.md 참고.
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	if err := loadRuntimeSecrets(ctx); err != nil {
+		return err
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		return err
 	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	if cfg.Role == config.RoleWorker {
 		return runWorker(ctx, cfg)
@@ -84,6 +88,18 @@ func run() error {
 	}
 
 	return serve(ctx, cfg, handler)
+}
+
+// loadRuntimeSecrets는 설정을 읽기 전에 비공개 버킷의 비밀값을 환경변수로 옮긴다.
+func loadRuntimeSecrets(ctx context.Context) error {
+	if !config.RuntimeSecretsConfigured() {
+		return nil
+	}
+	source, err := platformcontent.NewGCSObjectSource(ctx)
+	if err != nil {
+		return err
+	}
+	return errors.Join(config.ApplyRuntimeSecrets(ctx, source.Read), source.Close())
 }
 
 // deps는 role들이 공유하는 의존성이다.
