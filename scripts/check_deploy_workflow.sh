@@ -179,3 +179,4 @@ print("production 배포 공개 IAM, IAP catalog, 운영 이벤트 경계가 일
 PY
 
 python3 "$repo_root/scripts/check_reascend_apple_runtime_test.py"
+python3 "$repo_root/scripts/runtime_secrets_test.py"

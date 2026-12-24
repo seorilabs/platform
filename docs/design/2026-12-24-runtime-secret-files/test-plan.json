@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "level": "L3",
+  "baseline": "ddea2ab5fb2bbc7e48f02830ec3e8a91077d773d",
+  "changedFeatures": [
+    "identity-session",
+    "firebase-bridge",
+    "account-link-recovery",
+    "account-deletion",
+    "configuration",
+    "content",
+    "inbox",
+    "ads-rewards",
+    "purchase-entitlements",
+    "economy-boxes",
+    "betta-paid-pearls",
+    "iap-passes",
+    "refund-sandbox-reset",
+    "operator-administration",
+    "events-analytics",
+    "presence",
+    "operational-outbox",
+    "role-registry-routing"
+  ],
+  "environments": [
+    "dev"
+  ],
+  "redesign": false,
+  "foundationRerun": true,
+  "floorOverrides": [],
+  "release": {
+    "markets": [
+      "service"
+    ],
+    "until": "public"
+  }
+}

@@ -100,8 +100,8 @@ jobs:
             --region="$REGION" \
             --image="$image" \
             --service-account="$API_RUNTIME_SA" \
-            --set-env-vars="PLATFORM_ROLE=api,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},PLATFORM_FS_PREFIX=stg_,PLATFORM_BQ_DATASET=platform_stg" \
-            --set-secrets="PLATFORM_SESSION_SECRET=platform-stg-session-secret:latest" \
+            --set-env-vars="PLATFORM_ROLE=api,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},PLATFORM_FS_PREFIX=stg_,PLATFORM_BQ_DATASET=platform_stg,$(python3 scripts/runtime_secrets.py env platform-api-stg)" \
+            --clear-secrets \
             --min-instances=0 \
             --max-instances=3 \
             --cpu-boost \
@@ -115,14 +115,13 @@ jobs:
           actual_image="$(jq -r '.spec.template.spec.containers[0].image' <<<"$service_json")"
           actual_prefix="$(jq -r '.spec.template.spec.containers[0].env[] | select(.name == "PLATFORM_FS_PREFIX") | .value' <<<"$service_json")"
           actual_dataset="$(jq -r '.spec.template.spec.containers[0].env[] | select(.name == "PLATFORM_BQ_DATASET") | .value' <<<"$service_json")"
-          actual_secret="$(jq -r '.spec.template.spec.containers[0].env[] | select(.name == "PLATFORM_SESSION_SECRET") | [.valueFrom.secretKeyRef.name, .valueFrom.secretKeyRef.key] | @tsv' <<<"$service_json")"
           invoker_disabled="$(jq -r '.metadata.annotations["run.googleapis.com/invoker-iam-disabled"] // ""' <<<"$service_json")"
           service_url="$(jq -r '.status.url' <<<"$service_json")"
 
           [ "$actual_image" = "$image" ]
           [ "$actual_prefix" = "stg_" ]
           [ "$actual_dataset" = "platform_stg" ]
-          [ "$actual_secret" = $'platform-stg-session-secret\tlatest' ]
+          python3 scripts/runtime_secrets.py verify "$SERVICE"
           [ "$invoker_disabled" = "true" ]
           curl --fail --silent --show-error --retry 5 --retry-all-errors \
             "$service_url/health/ready" >/dev/null
