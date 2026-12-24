@@ -189,13 +189,14 @@ describe('Platform release workflow 계약', () => {
     );
   });
 
-  it('GA4 Measurement Protocol secret은 ingest role에만 마운트한다', async () => {
-    const source = await workflow('deploy.yml');
-    assert.match(
-      source,
-      /platform-ingest[\s\S]*GA4_MEASUREMENT_PROTOCOL_SECRETS_JSON=ga4-measurement-protocol-secrets:latest/u,
+  it('GA4 Measurement Protocol secret은 ingest role만 읽는다', async () => {
+    const manifest = JSON.parse(
+      await readFile(new URL('../deploy/cloud-run/runtime-secrets.json', import.meta.url), 'utf8'),
     );
-    assert.match(source, /name: Assert GA4 secret boundary/u);
-    assert.match(source, /\[ "\$actual" = "ga4-measurement-protocol-secrets" \]/u);
+    const readers = Object.entries(manifest.targets)
+      .filter(([, spec]) => 'GA4_MEASUREMENT_PROTOCOL_SECRETS_JSON' in spec.secrets)
+      .map(([target]) => target);
+    assert.deepEqual(readers, ['platform-ingest']);
+    assert.match(await workflow('deploy.yml'), /name: Assert runtime secret boundary/u);
   });
 });

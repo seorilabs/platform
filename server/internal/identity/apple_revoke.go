@@ -28,7 +28,7 @@ const (
 	appleAuthorizationCode = 1024
 )
 
-// AppleSignInKey는 Sign in with Apple REST API용 앱별 키다. 개인키는 Secret Manager에서만
+// AppleSignInKey는 Sign in with Apple REST API용 앱별 키다. 개인키는 비공개 버킷에서만
 // 들어오고 로그·응답에 남기지 않는다. ClientID는 레지스트리 apple audience(번들 ID)와 같아야 한다.
 type AppleSignInKey struct {
 	ClientID   string

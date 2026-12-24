@@ -165,7 +165,7 @@ verify_rtdn() {
 
 # ---------------------------------------------------------------- 3. AIT 인증서
 #
-# 파트너 콘솔에서 발급받아 Secret Manager에 올려야 한다.
+# 파트너 콘솔에서 발급받아 비공개 버킷에 올려야 한다(deploy/cloud-run/README.md).
 # mTLS 배선 자체는 이미 검증했다.
 verify_ait() {
   echo "== 3. AppsInToss 인증서 =="
@@ -173,7 +173,7 @@ verify_ait() {
   local missing=0
   local found=0
   for s in ait-client-cert ait-client-key; do
-    if gcloud secrets describe "$s" --project="$PROJECT" >/dev/null 2>&1; then
+    if gcloud storage objects describe "gs://seorilabs-platform-runtime-secrets/$s/current" >/dev/null 2>&1; then
       found=1
     else
       missing=1
@@ -195,15 +195,15 @@ verify_ait() {
   fi
 
   for s in ait-client-cert ait-client-key; do
-    if gcloud secrets describe "$s" --project="$PROJECT" >/dev/null 2>&1; then
-      ok "Secret 존재: $s"
+    if gcloud storage objects describe "gs://seorilabs-platform-runtime-secrets/$s/current" >/dev/null 2>&1; then
+      ok "비밀값 존재: $s"
     else
-      warn "Secret이 없다: $s"
+      warn "비밀값이 없다: $s"
     fi
   done
 
   if [[ "$missing" -eq 1 ]]; then
-    warn "인증서를 발급받아 Secret Manager에 올려라 (체크리스트 3장)"
+    warn "인증서를 발급받아 비공개 버킷에 올려라 (체크리스트 3장)"
     return
   fi
 
@@ -218,7 +218,7 @@ verify_ait() {
   if [[ "$markets" == *apps_in_toss* ]]; then
     ok "AIT 검증기 조립됨 (markets=$markets)"
   else
-    no "AIT가 조립되지 않았다 (markets=$markets). Secret을 서비스에 붙였는지 확인해라"
+    no "AIT가 조립되지 않았다 (markets=$markets). runtime-secrets.json의 platform-iap 목록을 확인해라"
   fi
 }
 

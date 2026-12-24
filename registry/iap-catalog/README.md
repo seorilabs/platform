@@ -14,7 +14,7 @@
 
 `lizard-tycoon.json`은 영구 상품 16종과 크리스털 5종의 서버 SKU·유형을 함께 검증하는 앱별 후보 원장이다. 크리스털 충전 4종은 `consumable`, 스타터는 `non_consumable`이다. 다른 앱의 상품은 전체 운영 원장에 있다.
 
-운영 서버는 Secret Manager의 `iap-catalog`를 `IAP_CATALOG_JSON`으로 읽는다. 현재 비밀값의 앱 목록과 버전을 권한 있는 경로에서 읽고, 이 앱의 21종만 병합한 뒤 새 버전을 검증한다. 병합 도구는 기본 15개, 기본 15개에 앞서 판매한 비어디드래곤·블루텅스킨크·베일드카멜레온이 추가된 18개, 신규 3종까지 반영된 21개 원장을 지원한다. 일부 종만 등록된 상태이거나 기존 형식을 확인할 수 없으면 동기화를 중단한다.
+운영 서버는 부팅할 때 비공개 버킷의 `iap-catalog/current`를 `IAP_CATALOG_JSON`으로 읽는다. 받고 올리는 명령은 [Cloud Run 비밀값](../../deploy/cloud-run/README.md)에 있다. 현재 비밀값의 앱 목록과 버전을 권한 있는 경로에서 읽고, 이 앱의 21종만 병합한 뒤 새 버전을 검증한다. 병합 도구는 기본 15개, 기본 15개에 앞서 판매한 비어디드래곤·블루텅스킨크·베일드카멜레온이 추가된 18개, 신규 3종까지 반영된 21개 원장을 지원한다. 일부 종만 등록된 상태이거나 기존 형식을 확인할 수 없으면 동기화를 중단한다.
 
 권한 있는 운영 경로에서 현재 비밀값을 **출력하지 않고** 권한 `0600`의 로컬 임시 파일에 받은 뒤, 아래 도구로 새 파일을 만든다. 이 도구는 기존 도마뱀 상품의 매핑이 달라졌거나 카탈로그 형식이 예상과 다르면 중단한다. 다른 앱의 항목은 그대로 둔다. 출력 파일이 이미 있으면 덮어쓰지 않는다.
 
@@ -22,7 +22,7 @@
 node scripts/merge-lizard-iap-catalog.mjs --current /secure/current-iap-catalog.json --output /secure/merged-iap-catalog.json
 ```
 
-두 파일을 Git에 넣지 않는다. 병합된 파일을 새 Secret Manager 버전으로 등록하는 일은 서버 코드 배포와 사전 조건을 확인한 뒤 수행한다. 등록 후 새 비밀 버전의 상품 ID·유형·앱별 개수와 실제 서버 지급 경로를 읽어 검증한다.
+두 파일을 Git에 넣지 않는다. 병합된 파일을 버킷에 올리는 일은 서버 코드 배포와 사전 조건을 확인한 뒤 수행한다. 올린 뒤 새 값의 상품 ID·유형·앱별 개수와 실제 서버 지급 경로를 읽어 검증한다.
 
 ## 새 앱 추가
 
@@ -39,7 +39,7 @@ node scripts/merge-new-app-iap-catalog.mjs --app bloomhand --current /secure/cur
 `validateAppCatalog`). 하나라도 없으면 부팅이 실패하고 모든 앱의 결제가 함께 멈춘다.
 반대로 registry에만 있고 서비스가 재시작하지 않으면 그 앱의 검증기가 조립되지 않는다.
 
-1. 이 디렉터리의 후보를 운영 `iap-catalog` 새 버전으로 병합하고 readback한다
+1. 이 디렉터리의 후보를 운영 `iap-catalog` 값에 병합해 올리고 readback한다
 2. 그 뒤에 해당 앱 registry를 `regsync`한다
 3. main 병합으로 시작된 Deploy를 승인해 새 revision이 두 값을 함께 읽게 한다
 
@@ -76,7 +76,7 @@ node scripts/merge-new-app-iap-catalog.mjs --app bloomhand --current /secure/cur
 
 **`pass` 형식은 이 기능 이전 서버가 읽지 못한다.** 카탈로그 해석이 모르는 필드를
 거부하므로(`DisallowUnknownFields`) 이전 이미지는 `json: unknown field "pass"`로 부팅에
-실패한다. 운영 비밀값은 `iap-catalog:latest`로 붙어 있어 새 인스턴스와 5분마다 도는
+실패한다. 서버는 시작할 때마다 `iap-catalog/current`를 읽으므로 새 인스턴스와 1시간마다 도는
 `platform-worker`가 시작할 때 최신 버전을 읽는다. 그래서 위의 "비밀값, regsync, 배포"와
 순서가 다르다.
 
@@ -85,7 +85,7 @@ node scripts/merge-new-app-iap-catalog.mjs --app bloomhand --current /secure/cur
    배포하고, 모든 대상이 같은 이미지인지 확인한다
 2. 현재 비밀값을 출력하지 않고 `0600` 임시 파일로 받아 병합한다. 운영 비밀값에
    merge-lizard가 없으면 `--app merge-lizard`, 이미 일정 없이 있으면
-   `--app merge-lizard --update-pass`다. 새 Secret Manager 버전을 만들고 앱별 상품 수와
+   `--app merge-lizard --update-pass`다. 버킷에 올리고 앱별 상품 수와
    `pass` 필드만 readback한다
 3. merge-lizard가 레지스트리에 아직 없으면 그 뒤에 `regsync`한다
 4. `platform-iap`과 `platform-admin`에 같은 이미지로 새 revision을 만들어 모든 인스턴스가
