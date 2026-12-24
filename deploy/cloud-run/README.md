@@ -11,6 +11,12 @@ gcloud storage cp --content-type=application/octet-stream <원본 파일> \
   gs://seorilabs-platform-runtime-secrets/<비밀이름>/current
 ```
 
+현재 값을 받아 고쳐야 하면(예: `iap-catalog` 병합) 화면에 출력하지 않고 본인만 읽는 파일로 받는다.
+
+```bash
+(umask 077; gcloud storage cp gs://seorilabs-platform-runtime-secrets/<비밀이름>/current <임시 파일>)
+```
+
 떠 있는 서버는 예전 값을 계속 쓴다. 바로 반영하려면 그 비밀값을 쓰는 서버의 새 리비전을 만든다. 이전 값 5개는 버킷의 객체 버전으로 남는다.
 
 ## 비밀값 추가하기

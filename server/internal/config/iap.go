@@ -46,7 +46,7 @@ type IAPConfig struct {
 	CompletionMaxAge time.Duration
 }
 
-// EncryptionKey는 Secret Manager에서 주입된 버전형 대칭키다.
+// EncryptionKey는 비공개 버킷에서 읽은 버전형 대칭키다.
 type EncryptionKey struct {
 	ID       string
 	Material []byte

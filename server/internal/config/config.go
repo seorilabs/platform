@@ -39,7 +39,7 @@ type Config struct {
 
 	// SessionSecret은 플랫폼 세션 토큰 서명키다.
 	//
-	// 32바이트 이상이어야 한다. 운영에서는 Secret Manager가 주입한다.
+	// 32바이트 이상이어야 한다. 운영에서는 비공개 버킷에서 읽는다.
 	SessionSecret []byte
 	SessionTTL    time.Duration
 

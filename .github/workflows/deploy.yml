@@ -321,59 +321,65 @@ jobs:
       - name: Assert Reascend Apple verifier identity
         run: python3 scripts/check_reascend_apple_runtime.py
 
+      # 비밀값은 서버가 부팅할 때 비공개 버킷에서 읽는다. 어떤 서버가 무엇을 읽는지는
+      # deploy/cloud-run/runtime-secrets.json이 원본이다. 배포 신원은 원문을 읽지 못한다.
+      # 목록을 변수에 먼저 담는다. 인자 안에서 바로 실행하면 스크립트가 실패해도 배포가 진행된다.
       - name: Deploy services
         run: |
+          runtime_env=$(python3 scripts/runtime_secrets.py env platform-api)
           gcloud run deploy platform-api \
             --project="$PROJECT_ID" --region="$REGION" \
             --image="${{ needs.build.outputs.image }}" \
             --service-account="$API_RUNTIME_SA" \
-            --update-env-vars="BACKOFFICE_OPERATIONAL_EVENTS_URL=${BACKOFFICE_OPERATIONAL_EVENTS_URL},KAKAO_UNLINK_PLATFORM_APP_ID=${KAKAO_UNLINK_PLATFORM_APP_ID},KAKAO_UNLINK_APP_ID=${KAKAO_UNLINK_APP_ID}" \
-            --update-secrets="PLATFORM_SESSION_SECRET=platform-session-secret:latest,BACKOFFICE_OPERATIONAL_EVENTS_SECRET=backoffice-operational-events-secret:latest,KAKAO_UNLINK_ADMIN_KEY=ungeul-kakao-admin-key:latest,APPLE_SIGN_IN_KEYS_JSON=apple-sign-in-keys:latest" \
+            --update-env-vars="BACKOFFICE_OPERATIONAL_EVENTS_URL=${BACKOFFICE_OPERATIONAL_EVENTS_URL},KAKAO_UNLINK_PLATFORM_APP_ID=${KAKAO_UNLINK_PLATFORM_APP_ID},KAKAO_UNLINK_APP_ID=${KAKAO_UNLINK_APP_ID},${runtime_env}" \
+            --clear-secrets \
             --quiet
 
+          runtime_env=$(python3 scripts/runtime_secrets.py env platform-ingest)
           gcloud run deploy platform-ingest \
             --project="$PROJECT_ID" --region="$REGION" \
             --image="${{ needs.build.outputs.image }}" \
             --service-account="$INGEST_RUNTIME_SA" \
-            --update-env-vars="PLATFORM_PRESENCE_EDGE_URL=${PLATFORM_PRESENCE_EDGE_URL}" \
-            --update-secrets="PLATFORM_SESSION_SECRET=platform-session-secret:latest,PLATFORM_PRESENCE_PRIVATE_KEY=platform-presence-private-key:latest,GA4_MEASUREMENT_PROTOCOL_SECRETS_JSON=ga4-measurement-protocol-secrets:latest" \
+            --update-env-vars="PLATFORM_PRESENCE_EDGE_URL=${PLATFORM_PRESENCE_EDGE_URL},${runtime_env}" \
+            --clear-secrets \
             --quiet
 
+          runtime_env=$(python3 scripts/runtime_secrets.py env platform-iap)
           gcloud run deploy platform-iap \
             --project="$PROJECT_ID" --region="$REGION" \
             --image="${{ needs.build.outputs.image }}" \
-            --update-env-vars="IAP_LEDGER_ENVIRONMENT=${IAP_ENVIRONMENT},APPLE_APP_STORE_ENVIRONMENT=${IAP_ENVIRONMENT},BACKOFFICE_OPERATIONAL_EVENTS_URL=${BACKOFFICE_OPERATIONAL_EVENTS_URL}" \
-            --update-secrets="PLATFORM_SESSION_SECRET=platform-session-secret:latest,IAP_CATALOG_JSON=iap-catalog:latest,IAP_REFUND_REVIEW_ENCRYPTION_KEYS=iap-refund-review-encryption-keys:latest,IAP_TOSS_CLIENT_CERT=ait-client-cert:latest,IAP_TOSS_CLIENT_KEY=ait-client-key:latest,IAP_TOSS_CLIENT_CERT_UNGEUL=ait-client-cert-ungeul:latest,IAP_TOSS_CLIENT_KEY_UNGEUL=ait-client-key-ungeul:latest,BACKOFFICE_OPERATIONAL_EVENTS_SECRET=backoffice-operational-events-secret:latest" \
+            --update-env-vars="IAP_LEDGER_ENVIRONMENT=${IAP_ENVIRONMENT},APPLE_APP_STORE_ENVIRONMENT=${IAP_ENVIRONMENT},BACKOFFICE_OPERATIONAL_EVENTS_URL=${BACKOFFICE_OPERATIONAL_EVENTS_URL},${runtime_env}" \
+            --clear-secrets \
             --quiet
 
+          runtime_env=$(python3 scripts/runtime_secrets.py env platform-admin)
           gcloud run deploy platform-admin \
             --project="$PROJECT_ID" --region="$REGION" \
             --image="${{ needs.build.outputs.image }}" \
-            --update-env-vars="IAP_LEDGER_ENVIRONMENT=${IAP_ENVIRONMENT}" \
-            --remove-secrets="PLATFORM_SESSION_SECRET" \
-            --update-secrets="IAP_CATALOG_JSON=iap-catalog:latest" \
+            --update-env-vars="IAP_LEDGER_ENVIRONMENT=${IAP_ENVIRONMENT},${runtime_env}" \
+            --clear-secrets \
             --quiet
 
-          # Ads는 별도 runtime service account와 기존 세션 secret만 받는다.
-          # AIT mTLS secret은 승인 후 별도 gate에서 붙이며, 없을 때 AIT
-          # 로그인과 광고는 fail-closed로 동작한다.
+          # Ads는 별도 runtime service account를 쓴다. 목록에 없는 앱의 AIT 로그인과
+          # 광고는 fail-closed로 동작한다.
+          runtime_env=$(python3 scripts/runtime_secrets.py env platform-ads)
           gcloud run deploy platform-ads \
             --project="$PROJECT_ID" --region="$REGION" \
             --image="${{ needs.build.outputs.image }}" \
             --service-account="$ADS_RUNTIME_SA" \
             --no-invoker-iam-check \
-            --update-env-vars="PLATFORM_ROLE=ads,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},BACKOFFICE_OPERATIONAL_EVENTS_URL=${BACKOFFICE_OPERATIONAL_EVENTS_URL}" \
-            --update-secrets="PLATFORM_SESSION_SECRET=platform-session-secret:latest,BACKOFFICE_OPERATIONAL_EVENTS_SECRET=backoffice-operational-events-secret:latest" \
+            --update-env-vars="PLATFORM_ROLE=ads,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},BACKOFFICE_OPERATIONAL_EVENTS_URL=${BACKOFFICE_OPERATIONAL_EVENTS_URL},${runtime_env}" \
+            --clear-secrets \
             --quiet
 
       - name: Deploy worker job
         run: |
+          runtime_env=$(python3 scripts/runtime_secrets.py env platform-worker)
           gcloud run jobs update platform-worker \
             --project="$PROJECT_ID" --region="$REGION" \
             --image="${{ needs.build.outputs.image }}" \
-            --update-env-vars="IAP_LEDGER_ENVIRONMENT=${IAP_ENVIRONMENT},APPLE_APP_STORE_ENVIRONMENT=${IAP_ENVIRONMENT},BACKOFFICE_OPERATIONAL_EVENTS_URL=${BACKOFFICE_OPERATIONAL_EVENTS_URL}" \
-            --remove-secrets="PLATFORM_SESSION_SECRET" \
-            --update-secrets="IAP_CATALOG_JSON=iap-catalog:latest,IAP_REFUND_REVIEW_ENCRYPTION_KEYS=iap-refund-review-encryption-keys:latest,IAP_TOSS_CLIENT_CERT=ait-client-cert:latest,IAP_TOSS_CLIENT_KEY=ait-client-key:latest,IAP_TOSS_CLIENT_CERT_UNGEUL=ait-client-cert-ungeul:latest,IAP_TOSS_CLIENT_KEY_UNGEUL=ait-client-key-ungeul:latest,BACKOFFICE_OPERATIONAL_EVENTS_SECRET=backoffice-operational-events-secret:latest" \
+            --update-env-vars="IAP_LEDGER_ENVIRONMENT=${IAP_ENVIRONMENT},APPLE_APP_STORE_ENVIRONMENT=${IAP_ENVIRONMENT},BACKOFFICE_OPERATIONAL_EVENTS_URL=${BACKOFFICE_OPERATIONAL_EVENTS_URL},${runtime_env}" \
+            --clear-secrets \
             --quiet
 
       # 배포가 전부 성공했다고 같은 태그가 됐다는 보장은 없다.
@@ -396,91 +402,20 @@ jobs:
           [ "$actual" = "$expected" ] || { echo "  기대: $expected" >&2; fail=1; }
           [ "$fail" -eq 0 ] || { echo "배포 대상이 서로 다른 이미지로 돈다." >&2; exit 1; }
 
-      # 세션을 발급하는 role과 이벤트에 신원을 붙이는 ingest만 같은 세션
-      # secret을 쓴다. 값은 읽지 않고 Secret Manager 참조 이름만 확인한다.
-      - name: Assert session secret boundary
-        run: |
-          service_secret() {
-            gcloud run services describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r '[.spec.template.spec.containers[0].env[]?
-                | select(.name == "PLATFORM_SESSION_SECRET")
-                | .valueFrom.secretKeyRef.name] | first // ""'
-          }
-
-          job_secret() {
-            gcloud run jobs describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r '[.spec.template.spec.template.spec.containers[0].env[]?
-                | select(.name == "PLATFORM_SESSION_SECRET")
-                | .valueFrom.secretKeyRef.name] | first // ""'
-          }
-
-          fail=0
-          for target in platform-api platform-iap platform-ingest platform-ads; do
-            actual=$(service_secret "$target")
-            printf '%-18s PLATFORM_SESSION_SECRET=%s\n' "$target" "${actual:-<absent>}"
-            [ "$actual" = "platform-session-secret" ] || fail=1
-          done
-
-          actual=$(service_secret platform-admin)
-          printf '%-18s PLATFORM_SESSION_SECRET=%s\n' platform-admin "${actual:-<absent>}"
-          [ -z "$actual" ] || fail=1
-
-          actual=$(job_secret platform-worker)
-          printf '%-18s PLATFORM_SESSION_SECRET=%s\n' platform-worker "${actual:-<absent>}"
-          [ -z "$actual" ] || fail=1
-
-          [ "$fail" -eq 0 ] || { echo "세션 secret role 경계가 올바르지 않다." >&2; exit 1; }
-
-      # Measurement Protocol api_secret은 GA4로 fan-out하는 ingest role에만 둔다.
-      # registry에는 공개 measurement ID만 있고, 앱 산출물에는 secret을 넣지 않는다.
-      - name: Assert GA4 secret boundary
-        run: |
-          service_secret() {
-            gcloud run services describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r '[.spec.template.spec.containers[0].env[]?
-                | select(.name == "GA4_MEASUREMENT_PROTOCOL_SECRETS_JSON")
-                | .valueFrom.secretKeyRef.name] | first // ""'
-          }
-
-          fail=0
-          actual=$(service_secret platform-ingest)
-          printf '%-18s GA4_MEASUREMENT_PROTOCOL_SECRETS_JSON=%s\n' platform-ingest "${actual:-<absent>}"
-          [ "$actual" = "ga4-measurement-protocol-secrets" ] || fail=1
-
-          for target in platform-api platform-iap platform-admin platform-ads; do
-            actual=$(service_secret "$target")
-            printf '%-18s GA4_MEASUREMENT_PROTOCOL_SECRETS_JSON=%s\n' "$target" "${actual:-<absent>}"
-            [ -z "$actual" ] || fail=1
-          done
-
-          actual=$(gcloud run jobs describe platform-worker \
-            --project="$PROJECT_ID" --region="$REGION" --format=json \
-            | jq -r '[.spec.template.spec.template.spec.containers[0].env[]?
-              | select(.name == "GA4_MEASUREMENT_PROTOCOL_SECRETS_JSON")
-              | .valueFrom.secretKeyRef.name] | first // ""')
-          printf '%-18s GA4_MEASUREMENT_PROTOCOL_SECRETS_JSON=%s\n' platform-worker "${actual:-<absent>}"
-          [ -z "$actual" ] || fail=1
-
-          [ "$fail" -eq 0 ] || { echo "GA4 secret role 경계가 올바르지 않다." >&2; exit 1; }
+      # 서버마다 허용한 비밀값만 읽는지 실제 설정을 목록과 대조한다. 빠진 것, 더 있는 것,
+      # 남은 Secret Manager 참조와 평문 환경변수를 모두 실패로 본다. 값은 읽지 않는다.
+      - name: Assert runtime secret boundary
+        run: python3 scripts/runtime_secrets.py verify platform-api platform-ingest platform-iap platform-admin platform-ads platform-worker
 
       # 카카오 Admin Key는 운글 연결 해제 callback을 검증하는 API role에만 둔다.
-      # 값은 읽지 않고 앱 ID와 Secret Manager 참조 이름만 확인한다.
-      - name: Assert Kakao unlink secret boundary
+      # 키는 위의 목록 대조가 확인하고, 여기서는 앱 ID가 다른 role로 번지지 않았는지 본다.
+      - name: Assert Kakao unlink app boundary
         run: |
           service_env() {
             gcloud run services describe "$1" \
               --project="$PROJECT_ID" --region="$REGION" --format=json \
               | jq -r --arg name "$2" '[.spec.template.spec.containers[0].env[]?
                 | select(.name == $name) | .value] | first // ""'
-          }
-          service_secret() {
-            gcloud run services describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r --arg name "$2" '[.spec.template.spec.containers[0].env[]?
-                | select(.name == $name) | .valueFrom.secretKeyRef.name] | first // ""'
           }
           job_env() {
             gcloud run jobs describe "$1" \
@@ -488,51 +423,39 @@ jobs:
               | jq -r --arg name "$2" '[.spec.template.spec.template.spec.containers[0].env[]?
                 | select(.name == $name) | .value] | first // ""'
           }
-          job_secret() {
-            gcloud run jobs describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r --arg name "$2" '[.spec.template.spec.template.spec.containers[0].env[]?
-                | select(.name == $name) | .valueFrom.secretKeyRef.name] | first // ""'
-          }
 
           fail=0
           actual_platform_app=$(service_env platform-api KAKAO_UNLINK_PLATFORM_APP_ID)
           actual_kakao_app=$(service_env platform-api KAKAO_UNLINK_APP_ID)
-          actual_secret=$(service_secret platform-api KAKAO_UNLINK_ADMIN_KEY)
-          printf '%-18s platform_app=%s kakao_app=%s secret=%s\n' \
-            platform-api "$actual_platform_app" "$actual_kakao_app" "$actual_secret"
+          printf '%-18s platform_app=%s kakao_app=%s\n' \
+            platform-api "$actual_platform_app" "$actual_kakao_app"
           [ "$actual_platform_app" = "$KAKAO_UNLINK_PLATFORM_APP_ID" ] || fail=1
           [ "$actual_kakao_app" = "$KAKAO_UNLINK_APP_ID" ] || fail=1
-          [ "$actual_secret" = "ungeul-kakao-admin-key" ] || fail=1
 
           for target in platform-iap platform-ingest platform-admin platform-ads; do
             actual_platform_app=$(service_env "$target" KAKAO_UNLINK_PLATFORM_APP_ID)
             actual_kakao_app=$(service_env "$target" KAKAO_UNLINK_APP_ID)
-            actual_secret=$(service_secret "$target" KAKAO_UNLINK_ADMIN_KEY)
-            printf '%-18s platform_app=%s kakao_app=%s secret=%s\n' \
+            printf '%-18s platform_app=%s kakao_app=%s\n' \
               "$target" "${actual_platform_app:-<absent>}" \
-              "${actual_kakao_app:-<absent>}" "${actual_secret:-<absent>}"
+              "${actual_kakao_app:-<absent>}"
             [ -z "$actual_platform_app" ] || fail=1
             [ -z "$actual_kakao_app" ] || fail=1
-            [ -z "$actual_secret" ] || fail=1
           done
 
           actual_platform_app=$(job_env platform-worker KAKAO_UNLINK_PLATFORM_APP_ID)
           actual_kakao_app=$(job_env platform-worker KAKAO_UNLINK_APP_ID)
-          actual_secret=$(job_secret platform-worker KAKAO_UNLINK_ADMIN_KEY)
-          printf '%-18s platform_app=%s kakao_app=%s secret=%s\n' \
+          printf '%-18s platform_app=%s kakao_app=%s\n' \
             platform-worker "${actual_platform_app:-<absent>}" \
-            "${actual_kakao_app:-<absent>}" "${actual_secret:-<absent>}"
+            "${actual_kakao_app:-<absent>}"
           [ -z "$actual_platform_app" ] || fail=1
           [ -z "$actual_kakao_app" ] || fail=1
-          [ -z "$actual_secret" ] || fail=1
 
-          [ "$fail" -eq 0 ] || { echo "Kakao unlink secret role 경계가 올바르지 않다." >&2; exit 1; }
+          [ "$fail" -eq 0 ] || { echo "Kakao unlink 앱 ID role 경계가 올바르지 않다." >&2; exit 1; }
 
       # Presence token 서명키는 익명 이벤트 세션을 Edge token으로 바꾸는
-      # ingest role에만 둔다. URL과 키 중 하나만 있으면 프로세스가 시작을
-      # 거부하므로 같은 revision에서 함께 readback한다.
-      - name: Assert Presence secret boundary
+      # ingest role에만 둔다. 키는 위의 목록 대조가 확인하고 여기서는 URL을 본다.
+      # URL과 키 중 하나만 있으면 프로세스가 시작을 거부한다.
+      - name: Assert Presence URL boundary
         run: |
           service_env() {
             gcloud run services describe "$1" \
@@ -540,29 +463,19 @@ jobs:
               | jq -r --arg name "$2" '[.spec.template.spec.containers[0].env[]?
                 | select(.name == $name) | .value] | first // ""'
           }
-          service_secret() {
-            gcloud run services describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r --arg name "$2" '[.spec.template.spec.containers[0].env[]?
-                | select(.name == $name) | .valueFrom.secretKeyRef.name] | first // ""'
-          }
 
           fail=0
           actual_url=$(service_env platform-ingest PLATFORM_PRESENCE_EDGE_URL)
-          actual_secret=$(service_secret platform-ingest PLATFORM_PRESENCE_PRIVATE_KEY)
-          printf '%-18s presence_url=%s secret=%s\n' platform-ingest "$actual_url" "$actual_secret"
+          printf '%-18s presence_url=%s\n' platform-ingest "$actual_url"
           [ "$actual_url" = "$PLATFORM_PRESENCE_EDGE_URL" ] || fail=1
-          [ "$actual_secret" = "platform-presence-private-key" ] || fail=1
 
           for target in platform-api platform-iap platform-admin platform-ads; do
             actual_url=$(service_env "$target" PLATFORM_PRESENCE_EDGE_URL)
-            actual_secret=$(service_secret "$target" PLATFORM_PRESENCE_PRIVATE_KEY)
-            printf '%-18s presence_url=%s secret=%s\n' "$target" "${actual_url:-<absent>}" "${actual_secret:-<absent>}"
+            printf '%-18s presence_url=%s\n' "$target" "${actual_url:-<absent>}"
             [ -z "$actual_url" ] || fail=1
-            [ -z "$actual_secret" ] || fail=1
           done
 
-          [ "$fail" -eq 0 ] || { echo "Presence URL/secret role 경계가 올바르지 않다." >&2; exit 1; }
+          [ "$fail" -eq 0 ] || { echo "Presence URL role 경계가 올바르지 않다." >&2; exit 1; }
 
       # 조직 DRS는 allUsers IAM binding을 막는다. 공개 callback 서비스는
       # Cloud Run invoker IAM 검사 자체를 끄고 애플리케이션 검증을 사용한다.
@@ -609,126 +522,6 @@ jobs:
 
           [ "$fail" -eq 0 ] || { echo "배포한 IAP 환경($IAP_ENVIRONMENT)이 일치하지 않는다." >&2; exit 1; }
 
-      # 구버전 리비전은 v1 catalog에 고정해 둔 뒤 v2 version을 만든다.
-      # 새 이미지 배포에서만 latest를 명시적으로 마운트해야 cold start
-      # 중 서로 다른 schema를 읽는 구간이 생기지 않는다.
-      - name: Assert IAP catalog secret migration
-        run: |
-          service_catalog() {
-            gcloud run services describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r '[.spec.template.spec.containers[0].env[]?
-                | select(.name == "IAP_CATALOG_JSON")
-                | [.valueFrom.secretKeyRef.name, .valueFrom.secretKeyRef.key]]
-                | first // ["", ""] | @tsv'
-          }
-          job_catalog() {
-            gcloud run jobs describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r '[.spec.template.spec.template.spec.containers[0].env[]?
-                | select(.name == "IAP_CATALOG_JSON")
-                | [.valueFrom.secretKeyRef.name, .valueFrom.secretKeyRef.key]]
-                | first // ["", ""] | @tsv'
-          }
-
-          fail=0
-          for target in platform-iap platform-admin; do
-            actual=$(service_catalog "$target")
-            printf '%-18s IAP_CATALOG_JSON=%s\n' "$target" "$actual"
-            [ "$actual" = $'iap-catalog\tlatest' ] || fail=1
-          done
-          actual=$(job_catalog platform-worker)
-          printf '%-18s IAP_CATALOG_JSON=%s\n' platform-worker "$actual"
-          [ "$actual" = $'iap-catalog\tlatest' ] || fail=1
-
-          for target in platform-api platform-ingest platform-ads; do
-            actual=$(service_catalog "$target")
-            if [ "$actual" = $'\t' ]; then
-              display='<absent>'
-            else
-              display="$actual"
-              fail=1
-            fi
-            printf '%-18s IAP_CATALOG_JSON=%s\n' "$target" "$display"
-          done
-
-          [ "$fail" -eq 0 ] || { echo "IAP catalog secret migration 경계가 올바르지 않다." >&2; exit 1; }
-
-      # pending token 봉투를 여는 keyring은 수신 role과 worker에만 있어야 한다.
-      # secret 값은 읽지 않고 참조 이름만 readback한다.
-      - name: Assert refund review secret boundary
-        run: |
-          service_secret() {
-            gcloud run services describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r --arg name "$2" '[.spec.template.spec.containers[0].env[]?
-                | select(.name == $name) | .valueFrom.secretKeyRef.name] | first // ""'
-          }
-          job_secret() {
-            gcloud run jobs describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r --arg name "$2" '[.spec.template.spec.template.spec.containers[0].env[]?
-                | select(.name == $name) | .valueFrom.secretKeyRef.name] | first // ""'
-          }
-
-          env_name=IAP_REFUND_REVIEW_ENCRYPTION_KEYS
-          expected=iap-refund-review-encryption-keys
-          fail=0
-          actual=$(service_secret platform-iap "$env_name")
-          printf '%-18s %s=%s\n' platform-iap "$env_name" "$actual"
-          [ "$actual" = "$expected" ] || fail=1
-
-          actual=$(job_secret platform-worker "$env_name")
-          printf '%-18s %s=%s\n' platform-worker "$env_name" "$actual"
-          [ "$actual" = "$expected" ] || fail=1
-
-          for target in platform-api platform-ingest platform-admin platform-ads; do
-            actual=$(service_secret "$target" "$env_name")
-            printf '%-18s %s=%s\n' "$target" "$env_name" "${actual:-<absent>}"
-            [ -z "$actual" ] || fail=1
-          done
-
-          [ "$fail" -eq 0 ] || { echo "환불 검토 secret role 경계가 올바르지 않다." >&2; exit 1; }
-
-      # AIT mTLS 인증서는 주문 검증과 완료 재시도를 수행하는 두 role에만 둔다.
-      - name: Assert AppsInToss mTLS secret boundary
-        run: |
-          service_secret() {
-            gcloud run services describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r --arg name "$2" '[.spec.template.spec.containers[0].env[]?
-                | select(.name == $name) | .valueFrom.secretKeyRef.name] | first // ""'
-          }
-          job_secret() {
-            gcloud run jobs describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r --arg name "$2" '[.spec.template.spec.template.spec.containers[0].env[]?
-                | select(.name == $name) | .valueFrom.secretKeyRef.name] | first // ""'
-          }
-
-          fail=0
-          for pair in IAP_TOSS_CLIENT_CERT:ait-client-cert IAP_TOSS_CLIENT_KEY:ait-client-key \
-                      IAP_TOSS_CLIENT_CERT_UNGEUL:ait-client-cert-ungeul \
-                      IAP_TOSS_CLIENT_KEY_UNGEUL:ait-client-key-ungeul; do
-            env_name=${pair%%:*}
-            expected=${pair#*:}
-            actual=$(service_secret platform-iap "$env_name")
-            printf '%-18s %s=%s\n' platform-iap "$env_name" "$actual"
-            [ "$actual" = "$expected" ] || fail=1
-
-            actual=$(job_secret platform-worker "$env_name")
-            printf '%-18s %s=%s\n' platform-worker "$env_name" "$actual"
-            [ "$actual" = "$expected" ] || fail=1
-
-            for target in platform-api platform-ingest platform-admin platform-ads; do
-              actual=$(service_secret "$target" "$env_name")
-              printf '%-18s %s=%s\n' "$target" "$env_name" "${actual:-<absent>}"
-              [ -z "$actual" ] || fail=1
-            done
-          done
-
-          [ "$fail" -eq 0 ] || { echo "AIT mTLS secret role 경계가 올바르지 않다." >&2; exit 1; }
-
       - name: Assert Backoffice operational event boundary
         run: |
           service_env() {
@@ -737,46 +530,28 @@ jobs:
               | jq -r --arg name "$2" '[.spec.template.spec.containers[0].env[]?
                 | select(.name == $name) | .value] | first // ""'
           }
-          service_secret() {
-            gcloud run services describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r --arg name "$2" '[.spec.template.spec.containers[0].env[]?
-                | select(.name == $name) | .valueFrom.secretKeyRef.name] | first // ""'
-          }
           job_env() {
             gcloud run jobs describe "$1" \
               --project="$PROJECT_ID" --region="$REGION" --format=json \
               | jq -r --arg name "$2" '[.spec.template.spec.template.spec.containers[0].env[]?
                 | select(.name == $name) | .value] | first // ""'
           }
-          job_secret() {
-            gcloud run jobs describe "$1" \
-              --project="$PROJECT_ID" --region="$REGION" --format=json \
-              | jq -r --arg name "$2" '[.spec.template.spec.template.spec.containers[0].env[]?
-                | select(.name == $name) | .valueFrom.secretKeyRef.name] | first // ""'
-          }
 
           fail=0
           for target in platform-api platform-iap platform-ads; do
             actual_url=$(service_env "$target" BACKOFFICE_OPERATIONAL_EVENTS_URL)
-            actual_secret=$(service_secret "$target" BACKOFFICE_OPERATIONAL_EVENTS_SECRET)
-            printf '%-18s operational_url=%s secret=%s\n' "$target" "$actual_url" "$actual_secret"
+            printf '%-18s operational_url=%s\n' "$target" "$actual_url"
             [ "$actual_url" = "$BACKOFFICE_OPERATIONAL_EVENTS_URL" ] || fail=1
-            [ "$actual_secret" = "backoffice-operational-events-secret" ] || fail=1
           done
 
           actual_url=$(job_env platform-worker BACKOFFICE_OPERATIONAL_EVENTS_URL)
-          actual_secret=$(job_secret platform-worker BACKOFFICE_OPERATIONAL_EVENTS_SECRET)
-          printf '%-18s operational_url=%s secret=%s\n' platform-worker "$actual_url" "$actual_secret"
+          printf '%-18s operational_url=%s\n' platform-worker "$actual_url"
           [ "$actual_url" = "$BACKOFFICE_OPERATIONAL_EVENTS_URL" ] || fail=1
-          [ "$actual_secret" = "backoffice-operational-events-secret" ] || fail=1
 
           for target in platform-ingest platform-admin; do
             actual_url=$(service_env "$target" BACKOFFICE_OPERATIONAL_EVENTS_URL)
-            actual_secret=$(service_secret "$target" BACKOFFICE_OPERATIONAL_EVENTS_SECRET)
-            printf '%-18s operational_url=%s secret=%s\n' "$target" "${actual_url:-<absent>}" "${actual_secret:-<absent>}"
+            printf '%-18s operational_url=%s\n' "$target" "${actual_url:-<absent>}"
             [ -z "$actual_url" ] || fail=1
-            [ -z "$actual_secret" ] || fail=1
           done
 
           [ "$fail" -eq 0 ] || { echo "Backoffice 운영 이벤트 role 경계가 올바르지 않다." >&2; exit 1; }

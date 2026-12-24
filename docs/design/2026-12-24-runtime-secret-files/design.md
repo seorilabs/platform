@@ -20,7 +20,7 @@ flowchart LR
 
 ## 버킷
 
-`seorilabs-platform-runtime-secrets`(서울). 공개 접근 차단, 균일 접근 제어, 객체 버전 관리(이전 버전 5개)를 켰다. 버킷 전체 권한은 프로젝트 소유자에게만 있다. 배포 계정 `platform-deployer`는 Cloud Build를 쓰던 때의 `roles/storage.admin`이 남아 있어 모든 버킷을 읽을 수 있었다. 지금 workflow는 저장소를 쓰지 않으므로 이 역할을 뺐다. 배포 계정에 비밀값 원문을 읽는 권한을 주지 않는다는 기존 원칙을 유지한다.
+`seorilabs-platform-runtime-secrets`(서울). 공개 접근 차단, 균일 접근 제어, 객체 버전 관리(이전 버전 5개)를 켰다. 비밀값을 읽는 권한은 폴더마다 해당 서비스 계정에만 주고, 버킷 전체에 직접 주지 않는다. 배포 계정 `platform-deployer`는 Cloud Build를 쓰던 때의 `roles/storage.admin`이 남아 있어 모든 버킷을 읽을 수 있었다. 지금 workflow는 저장소를 쓰지 않으므로 이 역할을 뺐다. 배포 계정에 비밀값 원문을 읽는 권한을 주지 않는다는 기존 원칙을 유지한다.
 
 ## 순서
 

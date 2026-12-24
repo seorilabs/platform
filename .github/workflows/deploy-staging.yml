@@ -95,12 +95,14 @@ jobs:
 
       - name: Deploy isolated staging API
         run: |
+          # 인자 안에서 바로 실행하면 스크립트가 실패해도 배포가 진행된다.
+          runtime_env=$(python3 scripts/runtime_secrets.py env platform-api-stg)
           gcloud run deploy "$SERVICE" \
             --project="$PROJECT_ID" \
             --region="$REGION" \
             --image="$image" \
             --service-account="$API_RUNTIME_SA" \
-            --set-env-vars="PLATFORM_ROLE=api,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},PLATFORM_FS_PREFIX=stg_,PLATFORM_BQ_DATASET=platform_stg,$(python3 scripts/runtime_secrets.py env platform-api-stg)" \
+            --set-env-vars="PLATFORM_ROLE=api,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},PLATFORM_FS_PREFIX=stg_,PLATFORM_BQ_DATASET=platform_stg,${runtime_env}" \
             --clear-secrets \
             --min-instances=0 \
             --max-instances=3 \

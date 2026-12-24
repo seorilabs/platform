@@ -130,7 +130,7 @@ func (v *Verifier) Verify(raw string) (Token, error) {
 	}, nil
 }
 
-// ParsePrivateKey는 Secret Manager에 넣기 쉬운 PKCS#8 PEM과 base64 raw key를
+// ParsePrivateKey는 비밀값 파일에 넣기 쉬운 PKCS#8 PEM과 base64 raw key를
 // 모두 받는다. 키 값 자체는 오류나 로그에 넣지 않는다.
 func ParsePrivateKey(raw string) (ed25519.PrivateKey, error) {
 	trimmed := strings.TrimSpace(raw)

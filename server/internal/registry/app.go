@@ -95,7 +95,7 @@ type GA4Config struct {
 	EventPrefix string `json:"event_prefix" firestore:"event_prefix"`
 	PropertyID  string `json:"property_id,omitempty" firestore:"property_id,omitempty"`
 	// MeasurementID는 Measurement Protocol을 보낼 공개 Web stream 식별자다.
-	// api_secret은 레지스트리가 아니라 ingest role 전용 Secret Manager에 둔다.
+	// api_secret은 레지스트리가 아니라 ingest role 전용 비밀값에 둔다.
 	MeasurementID string `json:"measurement_id,omitempty" firestore:"measurement_id,omitempty"`
 }
 
