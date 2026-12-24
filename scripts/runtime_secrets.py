@@ -47,11 +47,11 @@ def problems(manifest, target, resource):
     for name, value in expected_env(manifest, target).items():
         if env.get(name, {}).get("value") != value:
             found.append(f"{name}이 목록과 다르다")
-    secret_names = {name for other in manifest["targets"].values() for name in other["secrets"]}
+    secret_envs = {env_name for other in manifest["targets"].values() for env_name in other["secrets"]}
     for name, entry in env.items():
         if "secretKeyRef" in entry.get("valueFrom", {}):
             found.append(f"{name}이 아직 Secret Manager를 읽는다")
-        elif name in secret_names:
+        elif name in secret_envs:
             found.append(f"{name}이 평문 환경변수로 들어 있다")
     if any("secret" in volume for volume in template.get("volumes", [])):
         found.append("Secret Manager 볼륨이 붙어 있다")
