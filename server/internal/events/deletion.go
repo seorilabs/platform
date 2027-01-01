@@ -3,6 +3,8 @@ package events
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,7 +27,7 @@ var exportTableName = regexp.MustCompile(`^events_(intraday_)?[0-9]{8}$`)
 
 // 검증된 PUID와 GA4 내보내기의 실제 연결만 삭제 근거로 사용한다.
 // HTTP context.ga4ClientId는 클라이언트 입력이므로 삭제 권한을 부여하지 않는다.
-func (c *Collector) DeleteAnalyticsCopies(ctx context.Context, app registry.App, puid, jobRef string) (string, error) {
+func (c *Collector) DeleteAnalyticsCopies(ctx context.Context, app registry.App, puid, uid, jobRef string) (string, error) {
 	if puid == "" || app.FirebaseProjectID == "" {
 		return jobRef, errors.New("events: deletion target required")
 	}
@@ -72,7 +74,7 @@ func (c *Collector) DeleteAnalyticsCopies(ctx context.Context, app registry.App,
 		return "", err
 	}
 	q := c.client.Query(deletionSQL(c.client.Project(), c.dataset, tables))
-	q.Parameters = []bigquery.QueryParameter{{Name: "app", Value: app.AppID}, {Name: "user", Value: puid}}
+	q.Parameters = []bigquery.QueryParameter{{Name: "app", Value: app.AppID}, {Name: "user", Value: puid}, {Name: "legacy", Value: legacyPseudoID(app, uid)}}
 	q.JobIDConfig = bigquery.JobIDConfig{JobID: "account_deletion_" + uuid.NewString(), Location: metadata.Location}
 	jobRef = q.Location + "/" + q.JobID
 	job, err := q.Run(ctx)
@@ -82,6 +84,17 @@ func (c *Collector) DeleteAnalyticsCopies(ctx context.Context, app registry.App,
 	ref, err := waitDeletionJob(ctx, job, jobRef)
 	return ref, err
 }
+
+// reascend는 2026-09-26까지 게임 서버가 이벤트를 대신 보냈다. 그 행에는 user_id가 없고
+// user_pseudo_id가 uid의 SHA-256 앞 128비트라서, 계정 연결 대신 같은 계산으로 찾는다.
+func legacyPseudoID(app registry.App, uid string) string {
+	if app.AppID != "reascend" || uid == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(uid))
+	return fmt.Sprintf("%d.%d", binary.BigEndian.Uint64(sum[:8]), binary.BigEndian.Uint64(sum[8:16]))
+}
+
 func deletionSQL(project, dataset string, gaTables []string) string {
 	statements := []string{"DECLARE linked_ids ARRAY<STRUCT<stream_id STRING, pseudo_id STRING>>", "BEGIN TRANSACTION"}
 	if len(gaTables) > 0 {
@@ -91,7 +104,7 @@ func deletionSQL(project, dataset string, gaTables []string) string {
 		}
 		statements = append(statements, "SET linked_ids = ARRAY(SELECT AS STRUCT stream_id, pseudo_id FROM ("+strings.Join(sources, " UNION DISTINCT ")+"))")
 		for _, table := range gaTables {
-			statements = append(statements, fmt.Sprintf("DELETE FROM `%s` AS target WHERE target.user_id=@user OR ((target.user_id IS NULL OR target.user_id='') AND EXISTS (SELECT 1 FROM UNNEST(linked_ids) AS linked WHERE linked.stream_id=target.stream_id AND linked.pseudo_id=target.user_pseudo_id))", table))
+			statements = append(statements, fmt.Sprintf("DELETE FROM `%s` AS target WHERE target.user_id=@user OR ((target.user_id IS NULL OR target.user_id='') AND EXISTS (SELECT 1 FROM UNNEST(linked_ids) AS linked WHERE linked.stream_id=target.stream_id AND linked.pseudo_id=target.user_pseudo_id)) OR (@legacy!='' AND target.user_pseudo_id=@legacy)", table))
 		}
 	}
 	// 연결 근거 수집과 모든 사본 삭제를 하나의 트랜잭션으로 묶는다.

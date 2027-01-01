@@ -20,13 +20,13 @@ func deleteParasiteSave(ctx context.Context, client *http.Client, project, uid s
 	documents := database + "/documents/"
 	base := "https://firestore.googleapis.com/v1/"
 	owner := documents + "parasite_users/" + url.PathEscape(uid)
-	if _, err := parasiteDeletionRequest(ctx, client, http.MethodPatch, base+documents+"deleted_accounts/"+url.PathEscape(uid), []byte(`{"fields":{}}`)); err != nil {
+	if _, err := firestoreDeletionRequest(ctx, client, http.MethodPatch, base+documents+"deleted_accounts/"+url.PathEscape(uid), []byte(`{"fields":{}}`)); err != nil {
 		return err
 	}
 	for {
 		// Immutable pages contain only payload. Mask that content out: deletion needs names,
 		// and reading 200 full pages could exceed the bounded response before cleanup.
-		body, err := parasiteDeletionRequest(ctx, client, http.MethodGet, base+owner+"/blobs?pageSize=200&mask.fieldPaths=deletionMetadata", nil)
+		body, err := firestoreDeletionRequest(ctx, client, http.MethodGet, base+owner+"/blobs?pageSize=200&mask.fieldPaths=deletionMetadata", nil)
 		if err != nil {
 			return err
 		}
@@ -57,15 +57,15 @@ func deleteParasiteSave(ctx context.Context, client *http.Client, project, uid s
 		if err != nil {
 			return err
 		}
-		if _, err := parasiteDeletionRequest(ctx, client, http.MethodPost, base+database+"/documents:commit", payload); err != nil {
+		if _, err := firestoreDeletionRequest(ctx, client, http.MethodPost, base+database+"/documents:commit", payload); err != nil {
 			return err
 		}
 	}
-	_, err := parasiteDeletionRequest(ctx, client, http.MethodDelete, base+owner+"/state/head", nil)
+	_, err := firestoreDeletionRequest(ctx, client, http.MethodDelete, base+owner+"/state/head", nil)
 	return err
 }
 
-func parasiteDeletionRequest(ctx context.Context, client *http.Client, method, target string, payload []byte) ([]byte, error) {
+func firestoreDeletionRequest(ctx context.Context, client *http.Client, method, target string, payload []byte) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, method, target, bytes.NewReader(payload))
 	if err != nil {
 		return nil, err
