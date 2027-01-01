@@ -32,7 +32,7 @@ func (p *runtimeDeletionProviders) DeleteFirebaseIdentity(context.Context, regis
 func (p *runtimeDeletionProviders) SubmitAnalyticsDeletion(context.Context, registry.App, string) (time.Time, error) {
 	return *p.now, nil
 }
-func (*runtimeDeletionProviders) DeleteAnalyticsCopies(context.Context, registry.App, string, string) (string, error) {
+func (*runtimeDeletionProviders) DeleteAnalyticsCopies(context.Context, registry.App, string, string, string) (string, error) {
 	return "fixture-deletion-job", nil
 }
 

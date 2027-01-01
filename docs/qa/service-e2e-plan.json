@@ -51,6 +51,9 @@
         "TestDeletionTransactionRecoveryAndCleanup",
         "TestDeletionWithoutGA4StillErasesPlatformData",
         "TestStarterDeletionBlocksOldTokensBeforeRemovingProgressAndAuth",
+        "TestReascendDeletionErasesOneAccountInFirestore",
+        "TestReascendDeletionStopsBeforeAuthOnFailure",
+        "TestDeletionCoversReascendRelayRows",
         "TestAITFirebaseDeletionUsesOnlyVerifiedCanonicalOwner"
       ]
     },

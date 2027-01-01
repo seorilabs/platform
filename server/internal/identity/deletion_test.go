@@ -149,7 +149,7 @@ func (m *deletionSteps) DeleteAccountData(context.Context, string, string) error
 func (m *deletionSteps) SubmitAnalyticsDeletion(context.Context, registry.App, string) (time.Time, error) {
 	return time.Now(), m.call("google")
 }
-func (m *deletionSteps) DeleteAnalyticsCopies(context.Context, registry.App, string, string) (string, error) {
+func (m *deletionSteps) DeleteAnalyticsCopies(context.Context, registry.App, string, string, string) (string, error) {
 	return "asia-northeast3/job-qa", m.call("analytics")
 }
 

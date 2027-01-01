@@ -22,7 +22,8 @@ type FirebaseAccountEraser interface {
 }
 type AnalyticsAccountEraser interface {
 	SubmitAnalyticsDeletion(context.Context, registry.App, string) (time.Time, error)
-	DeleteAnalyticsCopies(context.Context, registry.App, string, string) (string, error)
+	// 앱 uid는 옛 이벤트의 식별자를 계산하는 데만 쓴다.
+	DeleteAnalyticsCopies(ctx context.Context, app registry.App, puid, uid, jobRef string) (string, error)
 }
 type DeletionIdentityEraser interface {
 	DeleteIdentityData(context.Context, string, string, string) error
@@ -90,7 +91,7 @@ func (w *DeletionWorker) step(ctx context.Context, j *DeletionJob) error {
 			return err
 		}
 		if j.PlatformUserID != "" {
-			ref, err := w.Events.DeleteAnalyticsCopies(ctx, app, j.PlatformUserID, j.AnalyticsJobRef)
+			ref, err := w.Events.DeleteAnalyticsCopies(ctx, app, j.PlatformUserID, j.UID, j.AnalyticsJobRef)
 			j.AnalyticsJobRef = ref
 			if err != nil {
 				return err
