@@ -1,0 +1,70 @@
+# 로그인(platform-api)과 결제(platform-iap) 서버의 콜드스타트를 막는 호출.
+#
+# Cloud Run은 쓰지 않는 인스턴스를 약 15분 뒤 내린다. 5분마다 공개 주소
+# /health/live를 불러 인스턴스를 남겨 둔다. 비밀값과 클러스터 권한은 쓰지 않는다.
+#
+# 클러스터나 회선이 멈추면 그동안 첫 요청이 최대 약 1초 느려질 뿐 로그인과
+# 결제는 그대로 된다. 그래서 놓친 실행을 나중에 몰아서 하지 않는다.
+#
+# CI는 이 파일을 적용하지 않는다. 바꾼 뒤 사람이 직접 적용한다.
+#
+#   kubectl -n platform apply -f deploy/rpi/cloud-run-warmup.yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: platform-cloud-run-warmup
+  namespace: platform
+  labels:
+    app.kubernetes.io/name: platform-cloud-run-warmup
+    app.kubernetes.io/part-of: seorilabs-platform
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 150
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: platform-cloud-run-warmup
+            app.kubernetes.io/part-of: seorilabs-platform
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: warmup
+              image: curlimages/curl@sha256:c1fe1679c34d9784c1b0d1e5f62ac0a79fca01fb6377cdd33e90473c6f9f9a69
+              imagePullPolicy: IfNotPresent
+              command: ["sh", "-c"]
+              args:
+                # 한쪽이 실패해도 다른 쪽은 부르고, 하나라도 실패하면 Job을 실패로 남긴다.
+                - |
+                  result=0
+                  for service in platform-api platform-iap; do
+                    curl -fsS -o /dev/null --max-time 30 --retry 1 --retry-delay 5 --retry-all-errors \
+                      -w "$service %{http_code} %{time_total}s\n" \
+                      "https://$service-306278488979.asia-northeast3.run.app/health/live" || result=1
+                  done
+                  exit $result
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
