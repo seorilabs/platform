@@ -22,6 +22,8 @@ API, 접수증, 작업 단계와 주기는 바뀌지 않는다.
 
 `platform-auth@reascend`에 `roles/datastore.user`를 준다. `my-little-parasite`와 `starter-game`의 같은 계정이 이미 쓰는 권한이다. 배포보다 먼저 주어야 삭제 작업이 권한 오류로 멈추지 않는다.
 
+순위표를 찾는 질의에는 `entries.playerId`의 컬렉션 그룹 색인이 필요하다. reascend의 `firestore.indexes.json`에 있고, 2027-01-01 운영에서 `READY`인 것을 확인했다. 에뮬레이터는 색인이 없어도 통과하므로 이 색인을 지우면 안 된다.
+
 ## 순서
 
 1. 권한을 준다.
