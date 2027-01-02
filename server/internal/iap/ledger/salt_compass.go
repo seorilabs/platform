@@ -6,6 +6,7 @@ import (
 
 	"github.com/seorilabs/platform/server/internal/fspath"
 	"github.com/seorilabs/platform/server/internal/iap/domain"
+	"github.com/seorilabs/platform/server/internal/operational"
 	"github.com/seorilabs/platform/server/internal/platformerr"
 	"github.com/seorilabs/platform/server/internal/store"
 )
@@ -406,6 +407,9 @@ func (l *Ledger) grantSaltPurchase(ctx context.Context, in GrantInput) (domain.G
 		order.ProviderOrderID = in.Purchase.ProviderOrderID
 		order.PlatformAccountIDHash = domain.HashAccountID(in.Purchase.PlatformAccountID)
 		order.IsTestPurchase = in.Purchase.IsTestPurchase
+		if in.Purchase.CountryCode != "" {
+			order.CountryCode, order.CountrySource = in.Purchase.CountryCode, in.Purchase.CountrySource
+		}
 		order.State = in.Purchase.State
 		order.PurchasedAt = in.Purchase.PurchasedAt
 		order.ObservedAt = in.Purchase.ObservedAt
@@ -448,6 +452,32 @@ func (l *Ledger) grantSaltPurchase(ctx context.Context, in GrantInput) (domain.G
 		}
 		if usesBarrier {
 			if err := l.touchSandboxResetBarrier(tx, in.PlatformUserID, barrier, now); err != nil {
+				return err
+			}
+		}
+		// ADR 0017: 인장 지급과 결제 알림을 함께 커밋한다. 불변식 2, 3에 따라
+		// 같은 주문의 재시도와 보류, 환불은 성공 알림을 만들지 않는다.
+		if applied && l.operational != nil {
+			attributes := map[string]any{
+				"platform": string(order.Platform), "entitlementId": order.EntitlementID,
+				"platformUserId": in.PlatformUserID, "grantKind": "purchase",
+			}
+			if order.CountryCode != "" {
+				attributes["countryCode"] = order.CountryCode
+				attributes["countrySource"] = order.CountrySource
+			}
+			// 미확인(nil)은 키를 싣지 않는다. 없는 사실을 실거래로 만들지 않는다.
+			if order.IsTestPurchase != nil {
+				attributes["isTestPurchase"] = *order.IsTestPurchase
+			}
+			if err := l.operational.EnqueueTx(tx, operational.Event{
+				EventID: operational.StableEventID(
+					"iap", l.appID, in.Purchase.Key(), in.PlatformUserID,
+					in.Purchase.ObservedAt.UTC().Format(time.RFC3339Nano),
+				),
+				OccurredAt: now, Type: "iap.granted", AppID: l.appID, Outcome: "granted",
+				Attributes: attributes,
+			}); err != nil {
 				return err
 			}
 		}
