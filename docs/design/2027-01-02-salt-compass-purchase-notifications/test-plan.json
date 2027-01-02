@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "level": "L1",
+  "baseline": "6dd58e78c1639342956225087161701fd7d40c0c",
+  "changedFeatures": ["purchase-entitlements", "operational-outbox"],
+  "environments": ["dev"],
+  "redesign": false,
+  "foundationRerun": false,
+  "floorOverrides": [],
+  "release": { "markets": ["service"], "until": "public" }
+}
